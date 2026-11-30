@@ -56,8 +56,9 @@
     .mic-btn { width:80px; height:80px; border-radius:50%; border:none; background:var(--blue); color:white; font-size:2rem; cursor:pointer; box-shadow:0 4px 16px rgba(37,99,235,.4); display:flex; align-items:center; justify-content:center; transition:all .15s; }
     .mic-btn.listening { background:var(--red); animation:pulse 1s infinite; }
     @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
-    .transcript-box { min-height:60px; background:var(--g50); border:2px dashed var(--g200); border-radius:8px; padding:12px; font-size:.95rem; color:var(--g600); margin-bottom:12px; white-space:pre-wrap; word-break:break-word; }
-    .transcript-box.has-text { border-color:var(--blue); color:var(--g800); background:white; }
+    .transcript-box { min-height:100px; background:var(--g50); border:2px dashed var(--g200); border-radius:8px; padding:12px; font-size:.95rem; color:var(--g800); margin-bottom:12px; width:100%; resize:vertical; font-family:inherit; line-height:1.6; }
+    .transcript-box:focus { outline:none; border-color:var(--blue); border-style:solid; background:white; }
+    .transcript-box.has-text { border-color:var(--blue); border-style:solid; background:white; }
     .status-hint { text-align:center; font-size:.8rem; color:var(--g400); margin-bottom:8px; }
     .status-hint.listening { color:var(--red); font-weight:600; }
 
@@ -156,12 +157,8 @@
         <button class="mic-btn" id="mic-btn" onclick="toggleListening()">🎙️</button>
       </div>
       <div class="status-hint" id="mic-status">Tippe auf das Mikrofon und sprich</div>
-      <div class="transcript-box" id="transcript"></div>
+      <textarea class="transcript-box" id="transcript" placeholder="Hier erscheint dein Text — jede Sprechpause wird eine neue Zeile. Du kannst auch direkt tippen oder bearbeiten."></textarea>
       <button class="btn btn-secondary" style="width:100%;margin-bottom:8px" onclick="clearTranscript()">Text löschen</button>
-    </div>
-    <div class="card">
-      <h2>Oder Text eingeben</h2>
-      <textarea id="manual-text" style="width:100%;min-height:80px;padding:10px;border:2px solid var(--g200);border-radius:8px;font-size:.95rem;resize:vertical;font-family:inherit" placeholder="z.B. Küchentöpfe, Besteck, Kaffeemaschine..."></textarea>
     </div>
     <button class="btn btn-green" onclick="saveBox()">💾 Kiste speichern</button>
   </div>
@@ -286,20 +283,42 @@ function switchTab(tab) {
 }
 
 // ── SPEECH ─────────────────────────────────────
-let recognition=null, isListening=false, fullTranscript='';
+let recognition=null, isListening=false;
+// finalLines: array of confirmed lines; interimText: live preview of current phrase
+let finalLines=[], interimText='';
+
+function getTranscriptEl() { return document.getElementById('transcript'); }
+
+function syncTranscriptDisplay() {
+  const el = getTranscriptEl();
+  // Show confirmed lines + current interim as a pending last line
+  const display = interimText
+    ? [...finalLines, interimText + ' …'].join('\n')
+    : finalLines.join('\n');
+  el.value = display;
+  el.classList.toggle('has-text', display.trim().length > 0);
+  el.scrollTop = el.scrollHeight;
+}
+
 function setupSpeech() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { document.getElementById('mic-btn').disabled=true; return; }
   recognition = new SR();
   recognition.lang='de-DE'; recognition.continuous=true; recognition.interimResults=true;
   recognition.onresult = e => {
-    let interim='', nf='';
-    for (let i=e.resultIndex;i<e.results.length;i++)
-      e.results[i].isFinal ? nf+=e.results[i][0].transcript+' ' : interim+=e.results[i][0].transcript;
-    if (nf) fullTranscript+=nf;
-    const b=document.getElementById('transcript');
-    b.textContent=fullTranscript+interim;
-    b.classList.toggle('has-text', b.textContent.trim().length>0);
+    let newFinal='', newInterim='';
+    for (let i=e.resultIndex; i<e.results.length; i++) {
+      if (e.results[i].isFinal) newFinal += e.results[i][0].transcript.trim();
+      else newInterim += e.results[i][0].transcript;
+    }
+    if (newFinal) {
+      // Each pause becomes a new line entry
+      finalLines.push(newFinal);
+      interimText = '';
+    } else {
+      interimText = newInterim;
+    }
+    syncTranscriptDisplay();
   };
   recognition.onerror = e => { if(e.error!=='no-speech'){setListening(false);showToast('Fehler: '+e.error);} };
   recognition.onend = () => { if(isListening) recognition.start(); };
@@ -315,22 +334,27 @@ function setListening(on) {
   s.classList.toggle('listening',on);
 }
 function clearTranscript() {
-  fullTranscript='';
-  const b=document.getElementById('transcript'); b.textContent=''; b.classList.remove('has-text');
+  finalLines=[]; interimText='';
+  const el=getTranscriptEl(); el.value=''; el.classList.remove('has-text');
   if(isListening) stopListening();
 }
 
 // ── SAVE BOX ───────────────────────────────────
 async function saveBox() {
   const number = parseInt(document.getElementById('box-number').value);
-  const voice  = document.getElementById('transcript').textContent.trim();
-  const manual = document.getElementById('manual-text').value.trim();
-  const raw    = [voice, manual].filter(Boolean).join(', ');
-  const room   = getSelectedRoom('room-chips-add');
+  // Stop recording first so final interim gets flushed
+  if (isListening) { interimText=''; stopListening(); }
+  // Read textarea value (user may have edited it manually)
+  const textareaVal = getTranscriptEl().value.trim();
+  const room = getSelectedRoom('room-chips-add');
   if (!number || number < 1) { showToast('Bitte eine gültige Kistennummer eingeben'); return; }
-  if (!raw) { showToast('Bitte Inhalt eingeben'); return; }
-  if (isListening) stopListening();
-  const items   = raw.split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
+  if (!textareaVal) { showToast('Bitte Inhalt eingeben'); return; }
+  // Split by newline first (each line = one item), then by comma within lines
+  const items = textareaVal
+    .split('\n')
+    .flatMap(line => line.split(','))
+    .map(s => s.replace(/ …$/, '').trim())
+    .filter(Boolean);
   const content = JSON.stringify(items);
   const existing = await db.boxes.where('number').equals(number).first();
   if (existing) {
@@ -342,7 +366,6 @@ async function saveBox() {
     showToast(`Kiste #${number} gespeichert ✓`);
   }
   clearTranscript();
-  document.getElementById('manual-text').value='';
   renderChips('room-chips-add','');
   await updateBoxCount();
   await autoNextNumber();
