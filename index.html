@@ -2,129 +2,159 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Umzugs-App</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#1e40af" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Umzug" />
-
   <script src="https://cdn.jsdelivr.net/npm/dexie@3.2.4/dist/dexie.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --blue:#2563eb; --blue-dark:#1d4ed8; --green:#16a34a; --red:#dc2626;
-      --g50:#f9fafb; --g100:#f3f4f6; --g200:#e5e7eb;
-      --g400:#9ca3af; --g600:#4b5563; --g800:#1f2937;
-      --r:12px; --sh:0 2px 8px rgba(0,0,0,.12);
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --blue:#2563eb;--blue-dark:#1d4ed8;--blue-light:#eff6ff;
+      --green:#16a34a;--red:#dc2626;
+      --g0:#fff;--g50:#f8fafc;--g100:#f1f5f9;--g200:#e2e8f0;
+      --g400:#94a3b8;--g600:#475569;--g800:#1e293b;
+      --r:14px;--sh:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.06);
     }
-    body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:var(--g50); color:var(--g800); min-height:100dvh; display:flex; flex-direction:column; }
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--g50);color:var(--g800);min-height:100dvh;display:flex;flex-direction:column}
 
-    header { background:var(--blue); color:white; padding:16px 20px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:100; box-shadow:0 2px 8px rgba(0,0,0,.2); }
-    header h1 { font-size:1.2rem; font-weight:700; flex:1; }
-    .box-count { background:rgba(255,255,255,.2); border-radius:20px; padding:4px 12px; font-size:.85rem; }
+    /* ── Header ── */
+    header{background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;padding:14px 20px 14px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(30,64,175,.3)}
+    header h1{font-size:1.15rem;font-weight:700;flex:1;letter-spacing:-.01em}
+    .box-count{background:rgba(255,255,255,.18);border-radius:20px;padding:4px 12px;font-size:.8rem;font-weight:600;backdrop-filter:blur(4px)}
 
-    nav { display:flex; background:white; border-bottom:1px solid var(--g200); position:sticky; top:57px; z-index:99; }
-    nav button { flex:1; padding:12px 8px; border:none; background:none; font-size:.8rem; font-weight:500; color:var(--g400); cursor:pointer; border-bottom:3px solid transparent; display:flex; flex-direction:column; align-items:center; gap:4px; }
-    nav button .icon { font-size:1.3rem; }
-    nav button.active { color:var(--blue); border-bottom-color:var(--blue); }
+    /* ── Nav ── */
+    nav{display:flex;background:#fff;border-bottom:1px solid var(--g200);position:sticky;top:53px;z-index:99;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+    nav button{flex:1;padding:11px 4px 9px;border:none;background:none;font-size:.72rem;font-weight:600;color:var(--g400);cursor:pointer;border-bottom:2.5px solid transparent;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .15s;letter-spacing:.01em}
+    nav button .icon{font-size:1.25rem}
+    nav button.active{color:var(--blue);border-bottom-color:var(--blue)}
 
-    main { flex:1; padding:16px; max-width:600px; width:100%; margin:0 auto; }
-    .tab { display:none; }
-    .tab.active { display:block; }
+    /* ── Main ── */
+    main{flex:1;padding:14px 14px 100px;max-width:600px;width:100%;margin:0 auto}
+    .tab{display:none}
+    .tab.active{display:flex;flex-direction:column;gap:12px}
 
-    .card { background:white; border-radius:var(--r); padding:16px; box-shadow:var(--sh); margin-bottom:16px; }
-    .card h2 { font-size:1rem; font-weight:600; margin-bottom:12px; }
+    /* ── Cards ── */
+    .card{background:#fff;border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh)}
+    .card-label{font-size:.72rem;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
 
-    .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border-radius:var(--r); border:none; font-size:.95rem; font-weight:600; cursor:pointer; transition:all .15s; justify-content:center; }
-    .btn-primary { background:var(--blue); color:white; width:100%; }
-    .btn-primary:hover { background:var(--blue-dark); }
-    .btn-danger { background:var(--red); color:white; }
-    .btn-secondary { background:var(--g100); color:var(--g800); }
-    .btn-green { background:var(--green); color:white; width:100%; }
+    /* ── Erfassen: top meta row ── */
+    .meta-row{display:flex;align-items:stretch;gap:10px}
+    .meta-row .card{flex:1;padding:12px 14px}
 
-    /* Room chips */
-    .room-chips { display:flex; flex-wrap:wrap; gap:8px; }
-    .room-chip { padding:7px 14px; border-radius:100px; border:2px solid var(--g200); background:white; font-size:.85rem; font-weight:500; cursor:pointer; color:var(--g600); transition:all .15s; }
-    .room-chip.selected { color:white; border-color:transparent; }
-    .room-badge { display:inline-block; padding:2px 10px; border-radius:100px; font-size:.75rem; font-weight:600; color:white; }
+    .box-num-display{font-size:2.4rem;font-weight:800;color:var(--blue);line-height:1;text-align:center}
+    .box-num-sub{font-size:.72rem;color:var(--g400);text-align:center;margin-top:2px}
+    .box-num-manual{width:100%;border:none;font-size:2rem;font-weight:800;color:var(--blue);text-align:center;background:transparent;outline:none;padding:0}
 
-    /* Mic */
-    .mic-wrap { display:flex; justify-content:center; margin:16px 0; }
-    .mic-btn { width:80px; height:80px; border-radius:50%; border:none; background:var(--blue); color:white; font-size:2rem; cursor:pointer; box-shadow:0 4px 16px rgba(37,99,235,.4); display:flex; align-items:center; justify-content:center; transition:all .15s; }
-    .mic-btn.listening { background:var(--red); animation:pulse 1s infinite; }
-    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
-    .transcript-box { min-height:100px; background:var(--g50); border:2px dashed var(--g200); border-radius:8px; padding:12px; font-size:.95rem; color:var(--g800); margin-bottom:12px; width:100%; resize:vertical; font-family:inherit; line-height:1.6; }
-    .transcript-box:focus { outline:none; border-color:var(--blue); border-style:solid; background:white; }
-    .transcript-box.has-text { border-color:var(--blue); border-style:solid; background:white; }
-    .status-hint { text-align:center; font-size:.8rem; color:var(--g400); margin-bottom:8px; }
-    .status-hint.listening { color:var(--red); font-weight:600; }
+    /* ── Room chips ── */
+    .room-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .room-chip{padding:6px 12px;border-radius:100px;border:1.5px solid var(--g200);background:#fff;font-size:.8rem;font-weight:600;cursor:pointer;color:var(--g600);transition:all .15s;white-space:nowrap}
+    .room-chip.selected{color:#fff;border-color:transparent}
+    .room-badge{display:inline-block;padding:2px 9px;border-radius:100px;font-size:.72rem;font-weight:700;color:#fff;white-space:nowrap}
 
-    .box-number-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
-    .box-number-row label { font-size:.9rem; font-weight:600; white-space:nowrap; }
-    .number-input { flex:1; padding:10px 14px; border:2px solid var(--g200); border-radius:8px; font-size:1rem; font-weight:700; text-align:center; }
-    .number-input:focus { outline:none; border-color:var(--blue); }
+    /* ── Mic ── */
+    .mic-section{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 4px}
+    .mic-btn{width:76px;height:76px;border-radius:50%;border:none;background:var(--blue);color:#fff;font-size:1.9rem;cursor:pointer;box-shadow:0 4px 20px rgba(37,99,235,.4);display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+    .mic-btn.listening{background:var(--red);box-shadow:0 4px 24px rgba(220,38,38,.45);animation:pulse 1.2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+    .mic-status{font-size:.78rem;color:var(--g400);text-align:center}
+    .mic-status.listening{color:var(--red);font-weight:600}
 
-    .search-input { width:100%; padding:12px 16px; border:2px solid var(--g200); border-radius:var(--r); font-size:1rem; margin-bottom:16px; }
-    .search-input:focus { outline:none; border-color:var(--blue); }
+    /* ── Transcript ── */
+    .transcript-wrap{position:relative}
+    textarea.transcript{width:100%;min-height:110px;padding:12px;border:1.5px solid var(--g200);border-radius:10px;font-size:.95rem;font-family:inherit;line-height:1.65;resize:vertical;background:var(--g50);color:var(--g800);transition:border-color .15s}
+    textarea.transcript:focus{outline:none;border-color:var(--blue);background:#fff}
+    textarea.transcript.has-text{border-color:var(--blue);background:#fff}
+    .transcript-clear{position:absolute;top:8px;right:8px;border:none;background:var(--g100);border-radius:6px;padding:3px 8px;font-size:.75rem;color:var(--g600);cursor:pointer}
+    .transcript-clear:hover{background:var(--g200)}
 
-    /* Box list */
-    .box-item { background:white; border-radius:var(--r); padding:14px 16px; box-shadow:var(--sh); margin-bottom:10px; border-left:4px solid var(--blue); }
-    .box-item-header { display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap; }
-    .box-number-badge { color:white; border-radius:8px; padding:4px 10px; font-weight:700; font-size:1rem; min-width:40px; text-align:center; }
-    .box-item-title { font-weight:600; flex:1; }
-    .box-item-content { font-size:.85rem; color:var(--g600); line-height:1.4; }
-    .box-item-content mark { background:#fef08a; border-radius:2px; padding:0 2px; }
-    .box-item-date { font-size:.75rem; color:var(--g400); margin-top:4px; }
-    .edit-btn { border:none; background:var(--g100); border-radius:8px; padding:6px 12px; cursor:pointer; font-size:.82rem; font-weight:600; color:var(--g600); }
-    .edit-btn:hover { background:var(--g200); }
+    /* ── Save button (sticky) ── */
+    .save-bar{position:fixed;bottom:0;left:0;right:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--g200);box-shadow:0 -4px 16px rgba(0,0,0,.08);z-index:98;display:none}
+    .save-bar.visible{display:block}
+    .save-bar .inner{max-width:600px;margin:0 auto}
+    .btn-save{width:100%;padding:14px;border:none;border-radius:var(--r);background:linear-gradient(135deg,var(--green),#15803d);color:#fff;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(22,163,74,.35);letter-spacing:.01em}
+    .btn-save:active{transform:scale(.98)}
 
-    .empty-state { text-align:center; padding:48px 20px; color:var(--g400); }
-    .empty-state .icon { font-size:3rem; margin-bottom:12px; }
+    /* ── Generic buttons ── */
+    .btn{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:10px;border:none;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .15s;justify-content:center}
+    .btn-primary{background:var(--blue);color:#fff}
+    .btn-primary:active{background:var(--blue-dark)}
+    .btn-danger{background:var(--red);color:#fff}
+    .btn-ghost{background:var(--g100);color:var(--g800)}
+    .btn-ghost:hover{background:var(--g200)}
+    .w-full{width:100%}
 
-    /* Scanner */
-    #reader { border-radius:var(--r); overflow:hidden; margin-bottom:12px; }
-    .scan-result { background:var(--g50); border-radius:var(--r); padding:20px; }
-    .scan-box-num { font-size:3rem; font-weight:800; color:var(--blue); text-align:center; }
-    .scan-content { margin-top:8px; font-size:.95rem; color:var(--g600); line-height:1.8; }
-    .not-found { color:var(--red); font-weight:600; }
+    /* ── Search ── */
+    .search-wrap{position:relative}
+    .search-wrap .icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:1rem;color:var(--g400);pointer-events:none}
+    input.search-input{width:100%;padding:12px 14px 12px 38px;border:1.5px solid var(--g200);border-radius:var(--r);font-size:.95rem;background:#fff;color:var(--g800)}
+    input.search-input:focus{outline:none;border-color:var(--blue)}
 
-    /* Modal */
-    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:200; align-items:flex-end; justify-content:center; }
-    .modal-overlay.open { display:flex; }
-    .modal { background:white; border-radius:var(--r) var(--r) 0 0; padding:20px; width:100%; max-width:600px; max-height:92dvh; overflow-y:auto; animation:slideUp .2s ease; }
-    @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
-    .modal-header { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
-    .modal-header h3 { flex:1; font-size:1.1rem; font-weight:700; }
-    .close-btn { border:none; background:none; font-size:1.4rem; cursor:pointer; padding:4px 8px; }
-    .modal-qr { display:flex; justify-content:center; margin-bottom:12px; }
-    .modal-qr img { border-radius:8px; width:140px; height:140px; }
-    .section-label { font-size:.78rem; font-weight:700; color:var(--g400); text-transform:uppercase; letter-spacing:.05em; margin:16px 0 8px; }
+    /* ── Box items ── */
+    .box-item{background:#fff;border-radius:var(--r);padding:13px 14px;box-shadow:var(--sh);border-left:4px solid var(--blue);cursor:default}
+    .box-item-header{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+    .box-num-badge{color:#fff;border-radius:8px;padding:3px 10px;font-weight:800;font-size:.95rem;min-width:38px;text-align:center;letter-spacing:-.01em}
+    .box-item-title{font-weight:700;flex:1;font-size:.95rem}
+    .box-item-preview{font-size:.82rem;color:var(--g600);line-height:1.5}
+    .box-item-preview mark{background:#fef9c3;border-radius:2px;padding:0 2px}
+    .box-item-meta{font-size:.72rem;color:var(--g400);margin-top:4px;display:flex;gap:10px}
+    .edit-btn{border:none;background:var(--g100);border-radius:8px;padding:5px 11px;cursor:pointer;font-size:.78rem;font-weight:700;color:var(--g600);flex-shrink:0}
+    .edit-btn:hover{background:var(--g200)}
 
-    /* Checklist */
-    .checklist { display:flex; flex-direction:column; gap:5px; }
-    .checklist-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; background:var(--g50); border:1px solid var(--g200); }
-    .checklist-item input[type=checkbox] { width:18px; height:18px; cursor:pointer; accent-color:var(--red); flex-shrink:0; }
-    .checklist-item label { flex:1; font-size:.95rem; cursor:pointer; line-height:1.4; }
-    .checklist-item.checked label { text-decoration:line-through; color:var(--g400); }
+    /* ── List toolbar ── */
+    .list-toolbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .list-toolbar .btn{font-size:.8rem;padding:9px 8px}
+    .list-toolbar a.btn{text-decoration:none}
 
-    .add-item-row { display:flex; gap:8px; margin-top:10px; }
-    .add-item-input { flex:1; padding:9px 12px; border:2px solid var(--g200); border-radius:8px; font-size:.95rem; font-family:inherit; }
-    .add-item-input:focus { outline:none; border-color:var(--blue); }
-    .add-item-btn { padding:9px 16px; border:none; background:var(--blue); color:white; border-radius:8px; cursor:pointer; font-size:1.2rem; font-weight:700; }
+    .empty-state{text-align:center;padding:48px 20px;color:var(--g400)}
+    .empty-state .icon{font-size:2.8rem;margin-bottom:10px}
+    .empty-state p{font-size:.9rem}
 
-    .modal-actions { display:flex; gap:10px; margin-top:20px; }
+    /* ── Scanner ── */
+    #reader{border-radius:10px;overflow:hidden;margin-bottom:12px}
+    .scan-result{background:var(--g50);border-radius:var(--r);padding:20px;text-align:center}
+    .scan-num{font-size:3rem;font-weight:800;color:var(--blue)}
+    .scan-items{margin-top:10px;text-align:left;font-size:.9rem;color:var(--g600);line-height:1.8}
+    .not-found{color:var(--red);font-weight:600}
 
-    .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px); background:var(--g800); color:white; padding:12px 20px; border-radius:100px; font-size:.9rem; z-index:999; transition:transform .3s ease; white-space:nowrap; }
-    .toast.show { transform:translateX(-50%) translateY(0); }
+    /* ── Modal ── */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+    .modal-overlay.open{display:flex}
+    .modal{background:#fff;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:600px;max-height:92dvh;overflow-y:auto;animation:slideUp .22s cubic-bezier(.32,.72,0,1)}
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .modal-drag{width:36px;height:4px;background:var(--g200);border-radius:2px;margin:0 auto 16px}
+    .modal-header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+    .modal-header h3{flex:1;font-size:1.05rem;font-weight:700}
+    .close-btn{border:none;background:var(--g100);border-radius:50%;width:30px;height:30px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--g600)}
+    .modal-qr{display:flex;justify-content:center;margin-bottom:14px}
+    .modal-qr img{border-radius:10px;width:130px;height:130px}
+    .sec-label{font-size:.72rem;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px}
+
+    /* ── Checklist ── */
+    .checklist{display:flex;flex-direction:column;gap:4px}
+    .checklist-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;background:var(--g50);border:1px solid var(--g200);transition:background .1s}
+    .checklist-item input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:var(--red);flex-shrink:0}
+    .checklist-item label{flex:1;font-size:.9rem;cursor:pointer;line-height:1.4}
+    .checklist-item.checked{background:#fef2f2;border-color:#fecaca}
+    .checklist-item.checked label{text-decoration:line-through;color:var(--g400)}
+    .add-item-row{display:flex;gap:8px;margin-top:10px}
+    .add-item-input{flex:1;padding:9px 12px;border:1.5px solid var(--g200);border-radius:9px;font-size:.9rem;font-family:inherit}
+    .add-item-input:focus{outline:none;border-color:var(--blue)}
+    .add-item-btn{padding:9px 16px;border:none;background:var(--blue);color:#fff;border-radius:9px;cursor:pointer;font-size:1.2rem;font-weight:700}
+    .modal-actions{display:flex;gap:8px;margin-top:18px}
+
+    /* ── Toast ── */
+    .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--g800);color:#fff;padding:11px 20px;border-radius:100px;font-size:.85rem;z-index:999;opacity:0;transition:all .3s ease;white-space:nowrap;pointer-events:none}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   </style>
 </head>
 <body>
 
 <header>
-  <span style="font-size:1.5rem">📦</span>
+  <span style="font-size:1.4rem">📦</span>
   <h1>Umzugs-App</h1>
   <span class="box-count" id="box-count">0 Kisten</span>
 </header>
@@ -133,90 +163,101 @@
   <button class="active" onclick="switchTab('add')" id="tab-add"><span class="icon">🎙️</span>Erfassen</button>
   <button onclick="switchTab('search')" id="tab-search"><span class="icon">🔍</span>Suchen</button>
   <button onclick="switchTab('scan')" id="tab-scan"><span class="icon">📷</span>Scannen</button>
-  <button onclick="switchTab('list')" id="tab-list"><span class="icon">📋</span>Alle Kisten</button>
+  <button onclick="switchTab('list')" id="tab-list"><span class="icon">📋</span>Kisten</button>
 </nav>
 
 <main>
-  <!-- ERFASSEN -->
+
+  <!-- ══ ERFASSEN ══ -->
   <div class="tab active" id="tab-content-add">
-    <div class="card">
-      <h2>Kistennummer</h2>
-      <div class="box-number-row">
-        <label>Kiste #</label>
-        <input type="number" id="box-number" class="number-input" min="1" value="1" />
-        <button class="btn btn-secondary" style="padding:10px 14px" onclick="autoNextNumber()">Nächste</button>
+
+    <!-- Nummer + Raum nebeneinander -->
+    <div class="meta-row">
+      <div class="card" style="flex:0 0 auto;min-width:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+        <div class="card-label">Kiste</div>
+        <input class="box-num-manual" id="box-number" type="number" min="1" value="1" />
+        <div class="box-num-sub">Nummer</div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="card-label">Raum</div>
+        <div class="room-chips" id="room-chips-add"></div>
       </div>
     </div>
+
+    <!-- Mic + Transcript in einer Card -->
     <div class="card">
-      <h2>Raum</h2>
-      <div class="room-chips" id="room-chips-add"></div>
-    </div>
-    <div class="card">
-      <h2>Inhalt per Sprache eingeben</h2>
-      <div class="mic-wrap">
+      <div class="mic-section">
         <button class="mic-btn" id="mic-btn" onclick="toggleListening()">🎙️</button>
+        <div class="mic-status" id="mic-status">Tippen zum Sprechen</div>
       </div>
-      <div class="status-hint" id="mic-status">Tippe auf das Mikrofon und sprich</div>
-      <textarea class="transcript-box" id="transcript" placeholder="Hier erscheint dein Text — jede Sprechpause wird eine neue Zeile. Du kannst auch direkt tippen oder bearbeiten."></textarea>
-      <button class="btn btn-secondary" style="width:100%;margin-bottom:8px" onclick="clearTranscript()">Text löschen</button>
+      <div class="transcript-wrap">
+        <textarea class="transcript" id="transcript" placeholder="Jede Sprechpause = neue Zeile&#10;Oder direkt hier tippen…"></textarea>
+        <button class="transcript-clear" onclick="clearTranscript()">✕ löschen</button>
+      </div>
     </div>
-    <button class="btn btn-green" onclick="saveBox()">💾 Kiste speichern</button>
+
   </div>
 
-  <!-- SUCHEN -->
+  <!-- ══ SUCHEN ══ -->
   <div class="tab" id="tab-content-search">
-    <input type="search" class="search-input" id="search-input" placeholder="Was suchst du? z.B. Kaffeemaschine..." oninput="doSearch(this.value)" />
+    <div class="search-wrap">
+      <span class="icon">🔍</span>
+      <input class="search-input" id="search-input" type="search" placeholder="Suche nach Gegenstand oder Raum…" oninput="doSearch(this.value)" />
+    </div>
     <div id="search-results"></div>
   </div>
 
-  <!-- SCANNEN -->
+  <!-- ══ SCANNEN ══ -->
   <div class="tab" id="tab-content-scan">
     <div class="card">
-      <h2>QR-Code scannen</h2>
+      <div class="card-label">QR-Code scannen</div>
       <div id="reader"></div>
-      <button class="btn btn-primary" id="scan-btn" onclick="startScanner()">📷 Scanner starten</button>
-      <button class="btn btn-secondary" id="stop-scan-btn" onclick="stopScanner()" style="display:none;width:100%;margin-top:8px">■ Scanner stoppen</button>
+      <button class="btn btn-primary w-full" id="scan-btn" onclick="startScanner()">📷 Scanner starten</button>
+      <button class="btn btn-ghost w-full" id="stop-scan-btn" onclick="stopScanner()" style="display:none;margin-top:8px">■ Stoppen</button>
     </div>
     <div id="scan-result-area"></div>
   </div>
 
-  <!-- ALLE KISTEN -->
+  <!-- ══ ALLE KISTEN ══ -->
   <div class="tab" id="tab-content-list">
-    <div style="display:flex;gap:10px;margin-bottom:10px">
-      <a href="print-qr.html" target="_blank" class="btn btn-secondary" style="flex:1;text-decoration:none">🖨️ QR-Codes</a>
-      <button class="btn btn-secondary" style="flex:1" onclick="exportData()">💾 Export</button>
-      <button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('import-input').click()">📂 Import</button>
+    <div class="list-toolbar">
+      <a href="print-qr.html" target="_blank" class="btn btn-ghost" style="text-decoration:none">🖨️ QR-Codes</a>
+      <button class="btn btn-ghost" onclick="exportData()">💾 Export</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('import-input').click()">📂 Import</button>
     </div>
     <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(event)" />
-    <div style="display:flex;gap:10px;margin-bottom:16px">
-      <button class="btn btn-secondary" style="flex:1" onclick="seedDemoData()">🎲 Demo-Daten</button>
-    </div>
     <div id="all-boxes"></div>
   </div>
+
 </main>
 
-<!-- EDIT MODAL -->
+<!-- Sticky save button (only visible on Erfassen tab) -->
+<div class="save-bar" id="save-bar">
+  <div class="inner">
+    <button class="btn-save" onclick="saveBox()">💾 Kiste speichern</button>
+  </div>
+</div>
+
+<!-- ══ EDIT MODAL ══ -->
 <div class="modal-overlay" id="modal-overlay" onclick="overlayClick(event)">
   <div class="modal">
+    <div class="modal-drag"></div>
     <div class="modal-header">
-      <span class="box-number-badge" id="modal-box-num">#1</span>
+      <span class="box-num-badge" id="modal-box-num" style="font-size:1rem">#1</span>
       <h3 id="modal-title">Kiste bearbeiten</h3>
       <button class="close-btn" onclick="closeModal()">✕</button>
     </div>
 
-    <div class="modal-qr">
-      <img id="modal-qr-img" alt="QR-Code" />
-    </div>
+    <div class="modal-qr"><img id="modal-qr-img" alt="QR-Code" /></div>
 
-    <div class="section-label">Raum</div>
+    <div class="sec-label">Raum</div>
     <div class="room-chips" id="room-chips-modal"></div>
 
-    <div class="section-label">Inhalt — <span style="font-weight:400;color:var(--g400)">abhaken = nicht mehr drin, wird beim Speichern entfernt</span></div>
+    <div class="sec-label">Inhalt <span style="font-weight:400;color:var(--g400)">— abhaken = entfernen beim Speichern</span></div>
     <div class="checklist" id="modal-checklist"></div>
-
     <div class="add-item-row">
-      <input type="text" class="add-item-input" id="new-item-input" placeholder="Neuen Gegenstand hinzufügen…" onkeydown="if(event.key==='Enter')addItem()" />
-      <button class="add-item-btn" onclick="addItem()" title="Hinzufügen">+</button>
+      <input type="text" class="add-item-input" id="new-item-input" placeholder="Gegenstand hinzufügen…" onkeydown="if(event.key==='Enter')addItem()" />
+      <button class="add-item-btn" onclick="addItem()">+</button>
     </div>
 
     <div class="modal-actions">
@@ -231,135 +272,115 @@
 <script>
 // ── ROOMS ──────────────────────────────────────
 const ROOMS = [
-  { id:'kueche',        label:'🍳 Küche',         color:'#f97316' },
-  { id:'wohnzimmer',    label:'🛋️ Wohnzimmer',    color:'#8b5cf6' },
-  { id:'schlafzimmer',  label:'🛏️ Schlafzimmer',  color:'#06b6d4' },
-  { id:'bad',           label:'🚿 Bad',             color:'#10b981' },
-  { id:'keller',        label:'🔧 Keller',          color:'#78716c' },
-  { id:'buecher',       label:'📚 Bücher',          color:'#b45309' },
-  { id:'schallplatten', label:'🎵 Schallplatten',   color:'#7c3aed' },
-  { id:'technik',       label:'🔌 Technik',         color:'#0369a1' },
-  { id:'sonstiges',     label:'📦 Sonstiges',       color:'#9ca3af' },
+  {id:'kueche',        label:'🍳 Küche',        color:'#f97316'},
+  {id:'wohnzimmer',    label:'🛋️ Wohnzimmer',   color:'#8b5cf6'},
+  {id:'schlafzimmer',  label:'🛏️ Schlafzimmer', color:'#06b6d4'},
+  {id:'bad',           label:'🚿 Bad',            color:'#10b981'},
+  {id:'keller',        label:'🔧 Keller',         color:'#78716c'},
+  {id:'buecher',       label:'📚 Bücher',         color:'#b45309'},
+  {id:'schallplatten', label:'🎵 Schallplatten',  color:'#7c3aed'},
+  {id:'technik',       label:'🔌 Technik',        color:'#0369a1'},
+  {id:'sonstiges',     label:'📦 Sonstiges',      color:'#9ca3af'},
 ];
 const roomById = id => ROOMS.find(r => r.id === id) || null;
 
-function renderChips(containerId, selectedId) {
-  const el = document.getElementById(containerId);
-  el.dataset.selected = selectedId || '';
+function renderChips(cid, sel) {
+  const el = document.getElementById(cid);
+  el.dataset.selected = sel || '';
   el.innerHTML = ROOMS.map(r =>
-    `<button type="button" class="room-chip${r.id === selectedId ? ' selected' : ''}"
-      style="${r.id === selectedId ? 'background:' + r.color : ''}"
-      onclick="selectChip('${containerId}','${r.id}',this)">${r.label}</button>`
+    `<button type="button" class="room-chip${r.id===sel?' selected':''}"
+      style="${r.id===sel?'background:'+r.color:''}"
+      onclick="selectChip('${cid}','${r.id}',this)">${r.label}</button>`
   ).join('');
 }
-
-function selectChip(containerId, roomId, btn) {
-  const el = document.getElementById(containerId);
-  const toggle = el.dataset.selected === roomId;
-  el.querySelectorAll('.room-chip').forEach(c => { c.classList.remove('selected'); c.style.background = ''; });
-  el.dataset.selected = toggle ? '' : roomId;
-  if (!toggle) { btn.classList.add('selected'); btn.style.background = roomById(roomId)?.color || ''; }
+function selectChip(cid, rid, btn) {
+  const el = document.getElementById(cid);
+  const tog = el.dataset.selected === rid;
+  el.querySelectorAll('.room-chip').forEach(c=>{c.classList.remove('selected');c.style.background='';});
+  el.dataset.selected = tog ? '' : rid;
+  if (!tog) { btn.classList.add('selected'); btn.style.background = roomById(rid)?.color||''; }
 }
-
-const getSelectedRoom = id => document.getElementById(id).dataset.selected || '';
+const getRoom = cid => document.getElementById(cid).dataset.selected || '';
 
 // ── DATABASE ───────────────────────────────────
 const db = new Dexie('UmzugsDB');
-db.version(1).stores({ boxes:'++id,number,content,createdAt' });
-db.version(2).stores({ boxes:'++id,number,content,room,createdAt' });
+db.version(1).stores({boxes:'++id,number,content,createdAt'});
+db.version(2).stores({boxes:'++id,number,content,room,createdAt'});
 
 function parseItems(content) {
   if (!content) return [];
-  try { const p = JSON.parse(content); if (Array.isArray(p)) return p; } catch(e) {}
-  return content.split(/[,\n]+/).map(s => s.trim()).filter(Boolean);
+  try { const p=JSON.parse(content); if(Array.isArray(p)) return p; } catch(e) {}
+  return content.split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
 }
 
 // ── TABS ───────────────────────────────────────
 let currentTab = 'add';
 function switchTab(tab) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('tab-content-'+tab).classList.add('active');
   document.getElementById('tab-'+tab).classList.add('active');
   currentTab = tab;
-  if (tab === 'list') renderAllBoxes();
-  if (tab === 'search') { document.getElementById('search-input').focus(); doSearch(document.getElementById('search-input').value); }
-  if (tab !== 'scan') stopScanner();
+  document.getElementById('save-bar').classList.toggle('visible', tab==='add');
+  if (tab==='list') renderAllBoxes();
+  if (tab==='search') { document.getElementById('search-input').focus(); doSearch(document.getElementById('search-input').value); }
+  if (tab!=='scan') stopScanner();
 }
 
 // ── SPEECH ─────────────────────────────────────
-let recognition=null, isListening=false;
-// finalLines: array of confirmed lines; interimText: live preview of current phrase
-let finalLines=[], interimText='';
+let recognition=null, isListening=false, finalLines=[], interimText='';
 
-function getTranscriptEl() { return document.getElementById('transcript'); }
+function getTA() { return document.getElementById('transcript'); }
 
-function syncTranscriptDisplay() {
-  const el = getTranscriptEl();
-  // Show confirmed lines + current interim as a pending last line
-  const display = interimText
-    ? [...finalLines, interimText + ' …'].join('\n')
-    : finalLines.join('\n');
-  el.value = display;
-  el.classList.toggle('has-text', display.trim().length > 0);
+function syncTA() {
+  const el = getTA();
+  const val = interimText ? [...finalLines, interimText+' …'].join('\n') : finalLines.join('\n');
+  el.value = val;
+  el.classList.toggle('has-text', val.trim().length>0);
   el.scrollTop = el.scrollHeight;
 }
 
 function setupSpeech() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { document.getElementById('mic-btn').disabled=true; return; }
+  const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+  if (!SR) { document.getElementById('mic-btn').disabled=true; document.getElementById('mic-status').textContent='Spracherkennung nicht verfügbar'; return; }
   recognition = new SR();
   recognition.lang='de-DE'; recognition.continuous=true; recognition.interimResults=true;
   recognition.onresult = e => {
-    let newFinal='', newInterim='';
-    for (let i=e.resultIndex; i<e.results.length; i++) {
-      if (e.results[i].isFinal) newFinal += e.results[i][0].transcript.trim();
-      else newInterim += e.results[i][0].transcript;
-    }
-    if (newFinal) {
-      // Each pause becomes a new line entry
-      finalLines.push(newFinal);
-      interimText = '';
-    } else {
-      interimText = newInterim;
-    }
-    syncTranscriptDisplay();
+    let nf='', ni='';
+    for (let i=e.resultIndex;i<e.results.length;i++)
+      e.results[i].isFinal ? nf+=e.results[i][0].transcript.trim() : ni+=e.results[i][0].transcript;
+    if (nf) { finalLines.push(nf); interimText=''; }
+    else interimText=ni;
+    syncTA();
   };
-  recognition.onerror = e => { if(e.error!=='no-speech'){setListening(false);showToast('Fehler: '+e.error);} };
+  recognition.onerror = e => { if(e.error!=='no-speech'){setMic(false);showToast('Fehler: '+e.error);} };
   recognition.onend = () => { if(isListening) recognition.start(); };
 }
 function toggleListening() { if(!recognition){showToast('Nicht verfügbar');return;} isListening?stopListening():startListening(); }
-function startListening() { isListening=true; setListening(true); recognition.start(); }
-function stopListening()  { isListening=false; setListening(false); recognition.stop(); }
-function setListening(on) {
+function startListening()  { isListening=true; setMic(true); recognition.start(); }
+function stopListening()   { isListening=false; setMic(false); recognition.stop(); }
+function setMic(on) {
   document.getElementById('mic-btn').classList.toggle('listening',on);
-  document.getElementById('mic-btn').textContent=on?'⏹️':'🎙️';
+  document.getElementById('mic-btn').textContent = on?'⏹️':'🎙️';
   const s=document.getElementById('mic-status');
-  s.textContent=on?'🔴 Aufnahme läuft — nochmal tippen zum Stoppen':'Tippe auf das Mikrofon und sprich';
+  s.textContent = on?'🔴 Aufnahme läuft — nochmal tippen zum Stoppen':'Tippen zum Sprechen';
   s.classList.toggle('listening',on);
 }
 function clearTranscript() {
   finalLines=[]; interimText='';
-  const el=getTranscriptEl(); el.value=''; el.classList.remove('has-text');
+  const el=getTA(); el.value=''; el.classList.remove('has-text');
   if(isListening) stopListening();
 }
 
 // ── SAVE BOX ───────────────────────────────────
 async function saveBox() {
   const number = parseInt(document.getElementById('box-number').value);
-  // Stop recording first so final interim gets flushed
   if (isListening) { interimText=''; stopListening(); }
-  // Read textarea value (user may have edited it manually)
-  const textareaVal = getTranscriptEl().value.trim();
-  const room = getSelectedRoom('room-chips-add');
-  if (!number || number < 1) { showToast('Bitte eine gültige Kistennummer eingeben'); return; }
-  if (!textareaVal) { showToast('Bitte Inhalt eingeben'); return; }
-  // Split by newline first (each line = one item), then by comma within lines
-  const items = textareaVal
-    .split('\n')
-    .flatMap(line => line.split(','))
-    .map(s => s.replace(/ …$/, '').trim())
-    .filter(Boolean);
+  const raw = getTA().value.trim();
+  const room = getRoom('room-chips-add');
+  if (!number||number<1) { showToast('Bitte eine gültige Kistennummer eingeben'); return; }
+  if (!raw) { showToast('Bitte Inhalt eingeben'); return; }
+  const items = raw.split('\n').flatMap(l=>l.split(',')).map(s=>s.replace(/ …$/,'').trim()).filter(Boolean);
   const content = JSON.stringify(items);
   const existing = await db.boxes.where('number').equals(number).first();
   if (existing) {
@@ -387,147 +408,107 @@ async function doSearch(query) {
   query = query.trim().toLowerCase();
   if (!query) { el.innerHTML='<div class="empty-state"><div class="icon">🔍</div><p>Gib ein Stichwort ein</p></div>'; return; }
   const all = await db.boxes.orderBy('number').toArray();
-  const res = all.filter(b => {
-    const txt = parseItems(b.content).join(' ').toLowerCase();
-    return txt.includes(query) || (roomById(b.room)?.label||'').toLowerCase().includes(query);
-  });
+  const res = all.filter(b => parseItems(b.content).join(' ').toLowerCase().includes(query)||(roomById(b.room)?.label||'').toLowerCase().includes(query));
   el.innerHTML = res.length===0
-    ? `<div class="empty-state"><div class="icon">😕</div><p>Nichts gefunden für "<strong>${esc(query)}</strong>"</p></div>`
+    ? `<div class="empty-state"><div class="icon">😕</div><p>Nichts für „<strong>${esc(query)}</strong>"</p></div>`
     : res.map(b=>boxItemHtml(b,query)).join('');
 }
 
 // ── BOX LIST ───────────────────────────────────
 async function renderAllBoxes() {
-  const el  = document.getElementById('all-boxes');
+  const el = document.getElementById('all-boxes');
   const all = await db.boxes.orderBy('number').toArray();
   el.innerHTML = all.length===0
-    ? '<div class="empty-state"><div class="icon">📦</div><p>Noch keine Kisten erfasst</p></div>'
+    ? '<div class="empty-state"><div class="icon">📦</div><p>Noch keine Kisten erfasst.<br>Geh auf „Erfassen" um zu starten.</p></div>'
     : all.map(b=>boxItemHtml(b,'')).join('');
 }
 
-function boxItemHtml(box, highlight) {
+function boxItemHtml(box, hl) {
   const items = parseItems(box.content);
-  const preview = items.slice(0,5).join(', ') + (items.length>5 ? ` … (+${items.length-5} weitere)` : '');
-  const contentHtml = highlight ? hilite(esc(preview),highlight) : esc(preview);
-  const date  = new Date(box.createdAt).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
-  const room  = roomById(box.room);
-  const bc    = room ? room.color : 'var(--blue)';
-  const badge = room ? `<span class="room-badge" style="background:${room.color}">${room.label}</span>` : '';
-  // Use data attribute to avoid any quoting issues with onclick
-  return `
-    <div class="box-item" style="border-left-color:${bc}">
-      <div class="box-item-header">
-        <span class="box-number-badge" style="background:${bc}">#${box.number}</span>
-        <span class="box-item-title">Kiste ${box.number}</span>
-        ${badge}
-        <button class="edit-btn" data-id="${box.id}" onclick="openModal(Number(this.dataset.id))">✏️ Bearbeiten</button>
-      </div>
-      <div class="box-item-content">${contentHtml}</div>
-      <div class="box-item-date">Erfasst am ${date} · ${items.length} Gegenstände</div>
-    </div>`;
+  const preview = items.slice(0,5).join(', ')+(items.length>5?` +${items.length-5} weitere`:'');
+  const html = hl ? hilite(esc(preview),hl) : esc(preview);
+  const date = new Date(box.createdAt).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const room = roomById(box.room);
+  const bc = room?room.color:'var(--blue)';
+  const badge = room?`<span class="room-badge" style="background:${room.color}">${room.label}</span>`:'';
+  return `<div class="box-item" style="border-left-color:${bc}">
+    <div class="box-item-header">
+      <span class="box-num-badge" style="background:${bc}">#${box.number}</span>
+      <span class="box-item-title">Kiste ${box.number}</span>
+      ${badge}
+      <button class="edit-btn" data-id="${box.id}" onclick="openModal(Number(this.dataset.id))">✏️</button>
+    </div>
+    <div class="box-item-preview">${html}</div>
+    <div class="box-item-meta"><span>${date}</span><span>${items.length} Gegenstände</span></div>
+  </div>`;
 }
 
-function hilite(text, q) {
-  return text.replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>');
-}
-function esc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+function hilite(t,q){return t.replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
 // ── MODAL ──────────────────────────────────────
 let currentModalId = null;
-
-function qrUrl(num) {
-  return 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(String(num)) + '&margin=4';
-}
+const qrUrl = n => 'https://api.qrserver.com/v1/create-qr-code/?size=130x130&data='+encodeURIComponent(String(n))+'&margin=4';
 
 async function openModal(id) {
-  if (!id || isNaN(id)) { showToast('Ungültige ID'); return; }
+  if (!id||isNaN(id)) { showToast('Ungültige ID'); return; }
   const box = await db.boxes.get(id);
   if (!box) { showToast('Kiste nicht gefunden'); return; }
   currentModalId = id;
-
-  const room = roomById(box.room);
-  const bc   = room ? room.color : '#2563eb';
-
-  const numEl = document.getElementById('modal-box-num');
-  numEl.textContent   = '#' + box.number;
-  numEl.style.background = bc;
-  numEl.style.padding = '4px 10px';
-  numEl.style.borderRadius = '8px';
-  numEl.style.fontWeight = '700';
-  numEl.style.color = 'white';
-
-  document.getElementById('modal-title').textContent = 'Kiste ' + box.number + ' bearbeiten';
-  document.getElementById('modal-qr-img').src = qrUrl(box.number);
-
-  renderChips('room-chips-modal', box.room || '');
+  const room=roomById(box.room), bc=room?room.color:'#2563eb';
+  const nb=document.getElementById('modal-box-num');
+  nb.textContent='#'+box.number; nb.style.cssText=`background:${bc};padding:3px 10px;border-radius:8px;font-weight:800;color:#fff;font-size:.95rem`;
+  document.getElementById('modal-title').textContent='Kiste '+box.number;
+  document.getElementById('modal-qr-img').src=qrUrl(box.number);
+  renderChips('room-chips-modal', box.room||'');
   renderChecklist(parseItems(box.content));
-  document.getElementById('new-item-input').value = '';
+  document.getElementById('new-item-input').value='';
   document.getElementById('modal-overlay').classList.add('open');
 }
 
 function renderChecklist(items) {
-  document.getElementById('modal-checklist').innerHTML = items.map((item, i) => `
+  document.getElementById('modal-checklist').innerHTML = items.map((item,i)=>`
     <div class="checklist-item" id="ci-${i}">
-      <input type="checkbox" id="cb-${i}" onchange="toggleCheck(${i})" />
-      <label for="cb-${i}" onclick="document.getElementById('cb-${i}').click()">${esc(item)}</label>
+      <input type="checkbox" id="cb-${i}" onchange="toggleCheck(${i})"/>
+      <label for="cb-${i}">${esc(item)}</label>
     </div>`).join('');
 }
-
 function toggleCheck(i) {
-  const row = document.getElementById('ci-'+i);
-  const cb  = document.getElementById('cb-'+i);
-  row.classList.toggle('checked', cb.checked);
+  document.getElementById('ci-'+i).classList.toggle('checked', document.getElementById('cb-'+i).checked);
 }
-
 function addItem() {
-  const input = document.getElementById('new-item-input');
-  const val   = input.value.trim();
+  const inp=document.getElementById('new-item-input'), val=inp.value.trim();
   if (!val) return;
-  const list = document.getElementById('modal-checklist');
-  const i    = list.children.length;
-  const div  = document.createElement('div');
-  div.className = 'checklist-item';
-  div.id = 'ci-'+i;
-  div.innerHTML = `<input type="checkbox" id="cb-${i}" onchange="toggleCheck(${i})" />
-    <label for="cb-${i}" onclick="document.getElementById('cb-${i}').click()">${esc(val)}</label>`;
-  list.appendChild(div);
-  input.value = '';
-  input.focus();
+  const list=document.getElementById('modal-checklist'), i=list.children.length;
+  const div=document.createElement('div');
+  div.className='checklist-item'; div.id='ci-'+i;
+  div.innerHTML=`<input type="checkbox" id="cb-${i}" onchange="toggleCheck(${i})"/><label for="cb-${i}">${esc(val)}</label>`;
+  list.appendChild(div); inp.value=''; inp.focus();
 }
-
 async function saveEdit() {
   if (!currentModalId) return;
-  const rows = document.querySelectorAll('#modal-checklist .checklist-item');
-  const remaining = [];
-  rows.forEach(row => {
-    const cb    = row.querySelector('input[type=checkbox]');
-    const label = row.querySelector('label');
-    if (!cb.checked && label) remaining.push(label.textContent.trim());
+  const remaining=[];
+  document.querySelectorAll('#modal-checklist .checklist-item').forEach(row=>{
+    const cb=row.querySelector('input'), label=row.querySelector('label');
+    if (!cb.checked&&label) remaining.push(label.textContent.trim());
   });
-  if (remaining.length === 0 && !confirm('Alle Gegenstände abgehakt — Kiste wirklich leer lassen?')) return;
-  const room = getSelectedRoom('room-chips-modal');
-  await db.boxes.update(currentModalId, {content:JSON.stringify(remaining), room, updatedAt:new Date().toISOString()});
-  closeModal();
-  showToast('Kiste gespeichert ✓');
+  if (remaining.length===0&&!confirm('Alle abgehakt — Kiste wirklich leer lassen?')) return;
+  await db.boxes.update(currentModalId,{content:JSON.stringify(remaining),room:getRoom('room-chips-modal'),updatedAt:new Date().toISOString()});
+  closeModal(); showToast('Kiste gespeichert ✓');
   if (currentTab==='list') renderAllBoxes();
   if (currentTab==='search') doSearch(document.getElementById('search-input').value);
 }
-
 async function deleteBox() {
   if (!currentModalId) return;
-  const box = await db.boxes.get(currentModalId);
+  const box=await db.boxes.get(currentModalId);
   if (!confirm(`Kiste #${box.number} wirklich löschen?`)) return;
   await db.boxes.delete(currentModalId);
-  closeModal();
-  await updateBoxCount();
+  closeModal(); await updateBoxCount();
   if (currentTab==='list') renderAllBoxes();
   showToast(`Kiste #${box.number} gelöscht`);
 }
-
-function overlayClick(e) { if (e.target===document.getElementById('modal-overlay')) closeModal(); }
-function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); currentModalId=null; }
+function overlayClick(e){if(e.target===document.getElementById('modal-overlay'))closeModal();}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');currentModalId=null;}
 
 // ── QR SCANNER ─────────────────────────────────
 let scanner=null, scannerRunning=false;
@@ -536,128 +517,109 @@ async function startScanner() {
   document.getElementById('scan-btn').style.display='none';
   document.getElementById('stop-scan-btn').style.display='block';
   document.getElementById('scan-result-area').innerHTML='';
-  scanner = new Html5Qrcode('reader');
+  scanner=new Html5Qrcode('reader');
   try {
-    await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:250}},onScanSuccess,()=>{});
+    await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:240}},onScanSuccess,()=>{});
     scannerRunning=true;
-  } catch(e) { showToast('Kamera konnte nicht gestartet werden'); resetScanBtn(); }
+  } catch(e){showToast('Kamera konnte nicht gestartet werden');resetScanBtn();}
 }
-
 async function onScanSuccess(text) {
   await stopScanner();
-  const num = parseInt(text);
-  const box = isNaN(num) ? null : await db.boxes.where('number').equals(num).first();
-  const area = document.getElementById('scan-result-area');
+  const num=parseInt(text);
+  const box=isNaN(num)?null:await db.boxes.where('number').equals(num).first();
+  const area=document.getElementById('scan-result-area');
   if (box) {
-    const room  = roomById(box.room);
-    const badge = room ? `<span class="room-badge" style="background:${room.color};display:inline-block;margin-bottom:8px">${room.label}</span>` : '';
-    const items = parseItems(box.content);
-    area.innerHTML = `
-      <div class="card scan-result">
-        <div class="scan-box-num">#${box.number}</div>
-        <div style="text-align:center">${badge}</div>
-        <div class="scan-content">${items.map(i=>'• '+esc(i)).join('<br>')}</div>
-        <button class="btn btn-secondary" style="width:100%;margin-top:12px" data-id="${box.id}" onclick="openModal(Number(this.dataset.id))">✏️ Bearbeiten</button>
-      </div>`;
+    const room=roomById(box.room), badge=room?`<span class="room-badge" style="background:${room.color};display:inline-block;margin-bottom:8px">${room.label}</span>`:'';
+    const items=parseItems(box.content);
+    area.innerHTML=`<div class="card scan-result">
+      <div class="scan-num">#${box.number}</div>
+      <div>${badge}</div>
+      <div class="scan-items">${items.map(i=>'• '+esc(i)).join('<br>')}</div>
+      <button class="btn btn-ghost w-full" style="margin-top:12px" data-id="${box.id}" onclick="openModal(Number(this.dataset.id))">✏️ Bearbeiten</button>
+    </div>`;
   } else {
     area.innerHTML=`<div class="card scan-result"><div class="not-found">Keine Kiste #${esc(text)} gefunden</div></div>`;
   }
 }
-
-async function stopScanner() {
-  if (scanner && scannerRunning) { try{await scanner.stop();}catch(e){} scanner=null; scannerRunning=false; }
+async function stopScanner(){
+  if(scanner&&scannerRunning){try{await scanner.stop();}catch(e){}scanner=null;scannerRunning=false;}
   resetScanBtn();
 }
-function resetScanBtn() {
+function resetScanBtn(){
   document.getElementById('scan-btn').style.display='block';
   document.getElementById('stop-scan-btn').style.display='none';
 }
 
 // ── EXPORT / IMPORT ────────────────────────────
 async function exportData() {
-  const all = await db.boxes.orderBy('number').toArray();
-  if (all.length === 0) { showToast('Keine Kisten zum Exportieren'); return; }
-  const json = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), boxes: all }, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  const date = new Date().toISOString().slice(0,10);
-  a.href = url; a.download = `umzug-backup-${date}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast(`${all.length} Kisten exportiert ✓`);
+  const all=await db.boxes.orderBy('number').toArray();
+  if (!all.length){showToast('Keine Kisten zum Exportieren');return;}
+  const json=JSON.stringify({version:1,exportedAt:new Date().toISOString(),boxes:all},null,2);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  a.download=`umzug-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); showToast(`${all.length} Kisten exportiert ✓`);
 }
-
-async function importData(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  event.target.value = '';
+async function importData(e) {
+  const file=e.target.files[0]; if(!file) return; e.target.value='';
   try {
-    const text = await file.text();
-    const data = JSON.parse(text);
-    const boxes = data.boxes || (Array.isArray(data) ? data : null);
-    if (!boxes) { showToast('Ungültiges Format'); return; }
-    const existing = await db.boxes.count();
-    if (existing > 0 && !confirm(`Es gibt bereits ${existing} Kiste(n). Import trotzdem hinzufügen?\n(Bestehende Kisten bleiben erhalten, nur neue Nummern werden ergänzt)`)) return;
-    let added = 0;
-    for (const box of boxes) {
-      const { id, ...data } = box;
-      const ex = await db.boxes.where('number').equals(box.number).first();
-      if (!ex) { await db.boxes.add(data); added++; }
+    const data=JSON.parse(await file.text());
+    const boxes=data.boxes||(Array.isArray(data)?data:null);
+    if(!boxes){showToast('Ungültiges Format');return;}
+    const existing=await db.boxes.count();
+    if(existing>0&&!confirm(`${existing} Kisten vorhanden. Import trotzdem hinzufügen?`)) return;
+    let added=0;
+    for(const box of boxes){
+      const {id,...d}=box;
+      if(!(await db.boxes.where('number').equals(box.number).first())){await db.boxes.add(d);added++;}
     }
-    await updateBoxCount();
-    renderAllBoxes();
-    showToast(`${added} Kisten importiert ✓`);
-  } catch(e) {
-    showToast('Fehler beim Importieren: ' + e.message);
-  }
+    await updateBoxCount(); renderAllBoxes(); showToast(`${added} Kisten importiert ✓`);
+  } catch(err){showToast('Fehler: '+err.message);}
 }
 
 // ── UTILS ──────────────────────────────────────
-async function updateBoxCount() {
-  const c = await db.boxes.count();
-  document.getElementById('box-count').textContent = c+(c===1?' Kiste':' Kisten');
+async function updateBoxCount(){
+  const c=await db.boxes.count();
+  document.getElementById('box-count').textContent=c+(c===1?' Kiste':' Kisten');
 }
-function showToast(msg) {
+function showToast(msg){
   const t=document.getElementById('toast');
   t.textContent=msg; t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),3000);
 }
 
 // ── DEMO DATA ──────────────────────────────────
-const DEMO_BOXES = [
-  {number:1, room:'kueche',        content:JSON.stringify(['Töpfe','Pfannen','Sieb','Schneidebrett','Küchenwaage'])},
-  {number:2, room:'kueche',        content:JSON.stringify(['Teller','Schüsseln','Tassen','Gläser','Besteck'])},
-  {number:3, room:'buecher',       content:JSON.stringify(['Romane','Sachbücher','Bildbände','Reiseführer'])},
-  {number:4, room:'buecher',       content:JSON.stringify(['Kochbücher','Comics','Lexika'])},
-  {number:5, room:'schlafzimmer',  content:JSON.stringify(['Bettwäsche','Kissen','Bettdecke','Handtücher'])},
-  {number:6, room:'technik',       content:JSON.stringify(['Laptop-Ladekabel','Maus','Tastatur','USB-Hub','HDMI-Kabel'])},
-  {number:7, room:'schallplatten', content:JSON.stringify(['Jazz-Platten','Rock-Klassiker','Nadeln','Reinigungsset'])},
-  {number:8, room:'bad',           content:JSON.stringify(['Handtücher','Duschgel','Shampoo','Rasierer','Föhn'])},
-  {number:9, room:'keller',        content:JSON.stringify(['Hammer','Schraubenzieher','Bohrmaschine','Schrauben','Dübel'])},
-  {number:10,room:'wohnzimmer',    content:JSON.stringify(['Dekoration','Bilderrahmen','Kerzen','Vasen'])},
-];
-
 async function seedDemoData() {
-  const existing = await db.boxes.count();
-  if (existing>0 && !confirm(`Es gibt bereits ${existing} Kiste(n). Demo-Daten trotzdem hinzufügen?`)) return;
-  for (const d of DEMO_BOXES) {
-    const ex = await db.boxes.where('number').equals(d.number).first();
-    if (!ex) await db.boxes.add({...d, createdAt:new Date().toISOString()});
+  const DEMO=[
+    {number:1,room:'kueche',        content:JSON.stringify(['Töpfe','Pfannen','Sieb','Schneidebrett','Küchenwaage'])},
+    {number:2,room:'kueche',        content:JSON.stringify(['Teller','Schüsseln','Tassen','Gläser','Besteck'])},
+    {number:3,room:'buecher',       content:JSON.stringify(['Romane','Sachbücher','Bildbände','Reiseführer'])},
+    {number:4,room:'buecher',       content:JSON.stringify(['Kochbücher','Comics','Lexika'])},
+    {number:5,room:'schlafzimmer',  content:JSON.stringify(['Bettwäsche','Kissen','Bettdecke','Handtücher'])},
+    {number:6,room:'technik',       content:JSON.stringify(['Laptop-Ladekabel','Maus','Tastatur','USB-Hub','HDMI-Kabel'])},
+    {number:7,room:'schallplatten', content:JSON.stringify(['Jazz-Platten','Rock-Klassiker','Nadeln','Reinigungsset'])},
+    {number:8,room:'bad',           content:JSON.stringify(['Handtücher','Duschgel','Shampoo','Rasierer','Föhn'])},
+    {number:9,room:'keller',        content:JSON.stringify(['Hammer','Schraubenzieher','Bohrmaschine','Schrauben','Dübel'])},
+    {number:10,room:'wohnzimmer',   content:JSON.stringify(['Dekoration','Bilderrahmen','Kerzen','Vasen'])},
+  ];
+  const existing=await db.boxes.count();
+  if(existing>0&&!confirm(`${existing} Kisten vorhanden. Demo-Daten hinzufügen?`)) return;
+  for(const d of DEMO){
+    if(!(await db.boxes.where('number').equals(d.number).first()))
+      await db.boxes.add({...d,createdAt:new Date().toISOString()});
   }
-  await updateBoxCount();
-  renderAllBoxes();
-  showToast('10 Demo-Kisten hinzugefügt ✓');
+  await updateBoxCount(); renderAllBoxes(); showToast('10 Demo-Kisten hinzugefügt ✓');
 }
 
 // ── INIT ───────────────────────────────────────
-(async () => {
+(async()=>{
   renderChips('room-chips-add','');
   renderChips('room-chips-modal','');
   setupSpeech();
   await updateBoxCount();
   await autoNextNumber();
   doSearch('');
+  document.getElementById('save-bar').classList.add('visible');
 })();
 </script>
 </body>
