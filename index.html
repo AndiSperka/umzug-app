@@ -4,357 +4,136 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Umzugs-App</title>
-  <meta name="description" content="Kisteninhalt per Sprache erfassen und per QR-Code abrufen" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#2563eb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Umzug" />
 
   <script src="https://cdn.jsdelivr.net/npm/dexie@3.2.4/dist/dexie.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     :root {
-      --blue: #2563eb;
-      --blue-dark: #1d4ed8;
-      --green: #16a34a;
-      --red: #dc2626;
-      --gray-50: #f9fafb;
-      --gray-100: #f3f4f6;
-      --gray-200: #e5e7eb;
-      --gray-400: #9ca3af;
-      --gray-600: #4b5563;
-      --gray-800: #1f2937;
-      --radius: 12px;
-      --shadow: 0 2px 8px rgba(0,0,0,0.12);
+      --blue: #2563eb; --blue-dark: #1d4ed8;
+      --green: #16a34a; --red: #dc2626;
+      --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb;
+      --gray-400: #9ca3af; --gray-600: #4b5563; --gray-800: #1f2937;
+      --radius: 12px; --shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100dvh; display: flex; flex-direction: column; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: var(--gray-50);
-      color: var(--gray-800);
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* ── Header ── */
-    header {
-      background: var(--blue);
-      color: white;
-      padding: 16px 20px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-    }
+    /* Header */
+    header { background: var(--blue); color: white; padding: 16px 20px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
     header h1 { font-size: 1.2rem; font-weight: 700; flex: 1; }
-    header .box-count {
-      background: rgba(255,255,255,0.2);
-      border-radius: 20px;
-      padding: 4px 12px;
-      font-size: 0.85rem;
-    }
+    .box-count { background: rgba(255,255,255,0.2); border-radius: 20px; padding: 4px 12px; font-size: 0.85rem; }
 
-    /* ── Tab Nav ── */
-    nav {
-      display: flex;
-      background: white;
-      border-bottom: 1px solid var(--gray-200);
-      position: sticky;
-      top: 57px;
-      z-index: 99;
-    }
-    nav button {
-      flex: 1;
-      padding: 12px 8px;
-      border: none;
-      background: none;
-      font-size: 0.8rem;
-      font-weight: 500;
-      color: var(--gray-400);
-      cursor: pointer;
-      border-bottom: 3px solid transparent;
-      transition: all 0.15s;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
+    /* Nav */
+    nav { display: flex; background: white; border-bottom: 1px solid var(--gray-200); position: sticky; top: 57px; z-index: 99; }
+    nav button { flex: 1; padding: 12px 8px; border: none; background: none; font-size: 0.8rem; font-weight: 500; color: var(--gray-400); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.15s; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     nav button .icon { font-size: 1.3rem; }
     nav button.active { color: var(--blue); border-bottom-color: var(--blue); }
 
-    /* ── Main ── */
     main { flex: 1; padding: 16px; max-width: 600px; width: 100%; margin: 0 auto; }
     .tab { display: none; }
     .tab.active { display: block; }
 
-    /* ── Cards ── */
-    .card {
-      background: white;
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-    }
-    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; color: var(--gray-800); }
+    /* Cards */
+    .card { background: white; border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; }
 
-    /* ── Buttons ── */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 20px;
-      border-radius: var(--radius);
-      border: none;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      text-align: center;
-      justify-content: center;
-    }
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: var(--radius); border: none; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.15s; justify-content: center; }
     .btn-primary { background: var(--blue); color: white; width: 100%; }
     .btn-primary:hover { background: var(--blue-dark); }
-    .btn-primary:active { transform: scale(0.98); }
     .btn-danger { background: var(--red); color: white; }
     .btn-secondary { background: var(--gray-100); color: var(--gray-800); }
     .btn-green { background: var(--green); color: white; width: 100%; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* ── Room Chips ── */
-    .room-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .room-chip {
-      padding: 7px 14px;
-      border-radius: 100px;
-      border: 2px solid var(--gray-200);
-      background: white;
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.15s;
-      white-space: nowrap;
-      color: var(--gray-600);
-    }
-    .room-chip:hover { border-color: var(--gray-400); }
-    .room-chip.selected {
-      color: white;
-      border-color: transparent;
-    }
+    /* Room chips */
+    .room-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .room-chip { padding: 7px 14px; border-radius: 100px; border: 2px solid var(--gray-200); background: white; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--gray-600); }
+    .room-chip.selected { color: white; border-color: transparent; }
 
-    /* ── Room Badge ── */
-    .room-badge {
-      display: inline-block;
-      padding: 2px 10px;
-      border-radius: 100px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: white;
-    }
+    /* Room badge */
+    .room-badge { display: inline-block; padding: 2px 10px; border-radius: 100px; font-size: 0.75rem; font-weight: 600; color: white; }
 
-    /* ── Mic Button ── */
+    /* Mic */
     .mic-wrap { display: flex; justify-content: center; margin: 16px 0; }
-    .mic-btn {
-      width: 80px; height: 80px;
-      border-radius: 50%;
-      border: none;
-      background: var(--blue);
-      color: white;
-      font-size: 2rem;
-      cursor: pointer;
-      box-shadow: 0 4px 16px rgba(37,99,235,0.4);
-      transition: all 0.15s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .mic-btn:active, .mic-btn.listening {
-      background: var(--red);
-      box-shadow: 0 4px 24px rgba(220,38,38,0.5);
-      animation: pulse 1s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); }
-    }
+    .mic-btn { width: 80px; height: 80px; border-radius: 50%; border: none; background: var(--blue); color: white; font-size: 2rem; cursor: pointer; box-shadow: 0 4px 16px rgba(37,99,235,0.4); transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .mic-btn.listening { background: var(--red); box-shadow: 0 4px 24px rgba(220,38,38,0.5); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 
-    /* ── Transcript ── */
-    .transcript-box {
-      min-height: 60px;
-      background: var(--gray-50);
-      border: 2px dashed var(--gray-200);
-      border-radius: 8px;
-      padding: 12px;
-      font-size: 0.95rem;
-      color: var(--gray-600);
-      margin-bottom: 12px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
+    .transcript-box { min-height: 60px; background: var(--gray-50); border: 2px dashed var(--gray-200); border-radius: 8px; padding: 12px; font-size: 0.95rem; color: var(--gray-600); margin-bottom: 12px; white-space: pre-wrap; word-break: break-word; }
     .transcript-box.has-text { border-color: var(--blue); color: var(--gray-800); background: white; }
-
-    .status-hint {
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--gray-400);
-      margin-bottom: 8px;
-    }
+    .status-hint { text-align: center; font-size: 0.8rem; color: var(--gray-400); margin-bottom: 8px; }
     .status-hint.listening { color: var(--red); font-weight: 600; }
 
-    /* ── Box Number ── */
-    .box-number-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
+    /* Box number row */
+    .box-number-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
     .box-number-row label { font-size: 0.9rem; font-weight: 600; white-space: nowrap; }
-    .number-input {
-      flex: 1;
-      padding: 10px 14px;
-      border: 2px solid var(--gray-200);
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: 700;
-      text-align: center;
-    }
+    .number-input { flex: 1; padding: 10px 14px; border: 2px solid var(--gray-200); border-radius: 8px; font-size: 1rem; font-weight: 700; text-align: center; }
     .number-input:focus { outline: none; border-color: var(--blue); }
-    .btn-auto { padding: 10px 14px; white-space: nowrap; }
 
-    /* ── Search ── */
-    .search-input {
-      width: 100%;
-      padding: 12px 16px;
-      border: 2px solid var(--gray-200);
-      border-radius: var(--radius);
-      font-size: 1rem;
-      margin-bottom: 16px;
-    }
+    /* Search */
+    .search-input { width: 100%; padding: 12px 16px; border: 2px solid var(--gray-200); border-radius: var(--radius); font-size: 1rem; margin-bottom: 16px; }
     .search-input:focus { outline: none; border-color: var(--blue); }
 
-    /* ── Box List ── */
-    .box-item {
-      background: white;
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      box-shadow: var(--shadow);
-      margin-bottom: 10px;
-      cursor: pointer;
-      transition: all 0.15s;
-      border-left: 4px solid var(--blue);
-    }
-    .box-item:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    /* Box list items */
+    .box-item { background: white; border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 10px; border-left: 4px solid var(--blue); }
     .box-item-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-    .box-number-badge {
-      background: var(--blue);
-      color: white;
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-weight: 700;
-      font-size: 1rem;
-      min-width: 40px;
-      text-align: center;
-    }
+    .box-number-badge { background: var(--blue); color: white; border-radius: 8px; padding: 4px 10px; font-weight: 700; font-size: 1rem; min-width: 40px; text-align: center; }
     .box-item-title { font-weight: 600; flex: 1; }
     .box-item-content { font-size: 0.85rem; color: var(--gray-600); line-height: 1.4; }
     .box-item-content mark { background: #fef08a; border-radius: 2px; padding: 0 2px; }
     .box-item-date { font-size: 0.75rem; color: var(--gray-400); margin-top: 4px; }
+    .edit-btn { margin-left: auto; border: none; background: var(--gray-100); border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--gray-600); white-space: nowrap; }
+    .edit-btn:hover { background: var(--gray-200); }
 
     .empty-state { text-align: center; padding: 48px 20px; color: var(--gray-400); }
     .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
-    .empty-state p { font-size: 0.95rem; }
 
-    /* ── Scanner ── */
+    /* Scanner */
     #reader { border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
     .scan-result { background: var(--gray-50); border-radius: var(--radius); padding: 20px; }
-    .scan-result .scan-box-num { font-size: 3rem; font-weight: 800; color: var(--blue); text-align: center; }
-    .scan-result .scan-content { margin-top: 8px; font-size: 0.95rem; color: var(--gray-600); line-height: 1.6; }
-    .scan-result .not-found { color: var(--red); font-weight: 600; }
+    .scan-box-num { font-size: 3rem; font-weight: 800; color: var(--blue); text-align: center; }
+    .scan-content { margin-top: 8px; font-size: 0.95rem; color: var(--gray-600); line-height: 1.6; }
+    .not-found { color: var(--red); font-weight: 600; }
 
-    /* ── Modal ── */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.5);
-      z-index: 200;
-      align-items: flex-end;
-      justify-content: center;
-    }
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: flex-end; justify-content: center; }
     .modal-overlay.open { display: flex; }
-    .modal {
-      background: white;
-      border-radius: var(--radius) var(--radius) 0 0;
-      padding: 20px;
-      width: 100%;
-      max-width: 600px;
-      max-height: 90dvh;
-      overflow-y: auto;
-      animation: slideUp 0.2s ease;
-    }
-    @keyframes slideUp {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
-    }
+    .modal { background: white; border-radius: var(--radius) var(--radius) 0 0; padding: 20px; width: 100%; max-width: 600px; max-height: 92dvh; overflow-y: auto; animation: slideUp 0.2s ease; }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
     .modal-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-    .modal-header h3 { flex: 1; font-size: 1.1rem; }
-    .modal-section-label {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--gray-400);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 8px;
-      margin-top: 16px;
-    }
-    .modal-textarea {
-      width: 100%;
-      min-height: 100px;
-      padding: 10px 12px;
-      border: 2px solid var(--gray-200);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-family: inherit;
-      resize: vertical;
-      line-height: 1.5;
-    }
-    .modal-textarea:focus { outline: none; border-color: var(--blue); }
-    .modal-qr { display: flex; justify-content: center; margin-bottom: 4px; }
+    .modal-header h3 { flex: 1; font-size: 1.1rem; font-weight: 700; }
+    .close-btn { border: none; background: none; font-size: 1.3rem; cursor: pointer; padding: 4px; }
+
+    .modal-qr { display: flex; justify-content: center; margin-bottom: 16px; }
+    .modal-qr img { border-radius: 8px; image-rendering: pixelated; }
+
+    .section-label { font-size: 0.8rem; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; margin-top: 16px; }
+
+    /* Checklist */
+    .checklist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .checklist-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; background: var(--gray-50); border: 1px solid var(--gray-200); cursor: pointer; transition: background 0.1s; }
+    .checklist-item:hover { background: var(--gray-100); }
+    .checklist-item input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--red); flex-shrink: 0; }
+    .checklist-item label { flex: 1; font-size: 0.95rem; cursor: pointer; line-height: 1.4; }
+    .checklist-item.checked label { text-decoration: line-through; color: var(--gray-400); }
+
+    .add-item-row { display: flex; gap: 8px; margin-top: 8px; }
+    .add-item-input { flex: 1; padding: 9px 12px; border: 2px solid var(--gray-200); border-radius: 8px; font-size: 0.95rem; font-family: inherit; }
+    .add-item-input:focus { outline: none; border-color: var(--blue); }
+    .add-item-btn { padding: 9px 14px; border: none; background: var(--blue); color: white; border-radius: 8px; cursor: pointer; font-size: 1.1rem; font-weight: 700; }
+
     .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
 
-    /* ── Toast ── */
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(100px);
-      background: var(--gray-800);
-      color: white;
-      padding: 12px 20px;
-      border-radius: 100px;
-      font-size: 0.9rem;
-      z-index: 999;
-      transition: transform 0.3s ease;
-      white-space: nowrap;
-    }
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--gray-800); color: white; padding: 12px 20px; border-radius: 100px; font-size: 0.9rem; z-index: 999; transition: transform 0.3s ease; white-space: nowrap; }
     .toast.show { transform: translateX(-50%) translateY(0); }
-
-    @media print {
-      header, nav, .btn, .mic-wrap, .search-input { display: none !important; }
-      .modal-overlay { position: static; background: none; display: block !important; }
-      .modal { max-height: none; border-radius: 0; padding: 0; }
-    }
   </style>
 </head>
 <body>
@@ -366,30 +145,22 @@
 </header>
 
 <nav>
-  <button class="active" onclick="switchTab('add')" id="tab-add">
-    <span class="icon">🎙️</span>Erfassen
-  </button>
-  <button onclick="switchTab('search')" id="tab-search">
-    <span class="icon">🔍</span>Suchen
-  </button>
-  <button onclick="switchTab('scan')" id="tab-scan">
-    <span class="icon">📷</span>Scannen
-  </button>
-  <button onclick="switchTab('list')" id="tab-list">
-    <span class="icon">📋</span>Alle Kisten
-  </button>
+  <button class="active" onclick="switchTab('add')" id="tab-add"><span class="icon">🎙️</span>Erfassen</button>
+  <button onclick="switchTab('search')" id="tab-search"><span class="icon">🔍</span>Suchen</button>
+  <button onclick="switchTab('scan')" id="tab-scan"><span class="icon">📷</span>Scannen</button>
+  <button onclick="switchTab('list')" id="tab-list"><span class="icon">📋</span>Alle Kisten</button>
 </nav>
 
 <main>
 
-  <!-- ══ TAB: ERFASSEN ══ -->
+  <!-- TAB: ERFASSEN -->
   <div class="tab active" id="tab-content-add">
     <div class="card">
       <h2>Kistennummer</h2>
       <div class="box-number-row">
         <label>Kiste #</label>
         <input type="number" id="box-number" class="number-input" min="1" value="1" />
-        <button class="btn btn-secondary btn-auto" onclick="autoNextNumber()">Nächste</button>
+        <button class="btn btn-secondary" style="padding:10px 14px" onclick="autoNextNumber()">Nächste</button>
       </div>
     </div>
 
@@ -410,23 +181,19 @@
 
     <div class="card">
       <h2>Oder Text eingeben</h2>
-      <textarea id="manual-text"
-        style="width:100%;min-height:80px;padding:10px;border:2px solid var(--gray-200);border-radius:8px;font-size:0.95rem;resize:vertical"
-        placeholder="z.B. Küchentöpfe, Besteck, Kaffeemaschine..."></textarea>
+      <textarea id="manual-text" style="width:100%;min-height:80px;padding:10px;border:2px solid var(--gray-200);border-radius:8px;font-size:0.95rem;resize:vertical;font-family:inherit" placeholder="z.B. Küchentöpfe, Besteck, Kaffeemaschine..."></textarea>
     </div>
 
     <button class="btn btn-green" onclick="saveBox()">💾 Kiste speichern</button>
   </div>
 
-  <!-- ══ TAB: SUCHEN ══ -->
+  <!-- TAB: SUCHEN -->
   <div class="tab" id="tab-content-search">
-    <input type="search" class="search-input" id="search-input"
-      placeholder="Was suchst du? z.B. Kaffeemaschine..."
-      oninput="doSearch(this.value)" />
+    <input type="search" class="search-input" id="search-input" placeholder="Was suchst du? z.B. Kaffeemaschine..." oninput="doSearch(this.value)" />
     <div id="search-results"></div>
   </div>
 
-  <!-- ══ TAB: SCANNEN ══ -->
+  <!-- TAB: SCANNEN -->
   <div class="tab" id="tab-content-scan">
     <div class="card">
       <h2>QR-Code scannen</h2>
@@ -437,7 +204,7 @@
     <div id="scan-result-area"></div>
   </div>
 
-  <!-- ══ TAB: ALLE KISTEN ══ -->
+  <!-- TAB: ALLE KISTEN -->
   <div class="tab" id="tab-content-list">
     <div style="display:flex;gap:10px;margin-bottom:16px">
       <a href="print-qr.html" target="_blank" class="btn btn-secondary" style="flex:1;text-decoration:none">🖨️ QR-Codes drucken</a>
@@ -448,104 +215,107 @@
 
 </main>
 
-<!-- ── Detail / Edit Modal ── -->
-<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
-  <div class="modal" id="modal">
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="overlayClick(event)">
+  <div class="modal">
     <div class="modal-header">
-      <span class="box-number-badge" id="modal-box-num">1</span>
+      <span class="box-number-badge" id="modal-box-num" style="font-size:1.1rem">#1</span>
       <h3 id="modal-title">Kiste bearbeiten</h3>
-      <button onclick="closeModalDirect()" style="border:none;background:none;font-size:1.3rem;cursor:pointer">✕</button>
+      <button class="close-btn" onclick="closeModal()">✕</button>
     </div>
 
-    <div class="modal-qr"><canvas id="modal-qr-canvas"></canvas></div>
+    <div class="modal-qr"><img id="modal-qr-img" width="140" height="140" alt="QR" /></div>
 
-    <div class="modal-section-label">Raum</div>
+    <div class="section-label">Raum</div>
     <div class="room-chips" id="room-chips-modal"></div>
 
-    <div class="modal-section-label">Inhalt</div>
-    <textarea class="modal-textarea" id="modal-textarea" rows="5"></textarea>
+    <div class="section-label">Inhalt <span style="font-weight:400;color:var(--gray-400)">(abhaken = nicht mehr drin)</span></div>
+    <div class="checklist" id="modal-checklist"></div>
+
+    <div class="add-item-row">
+      <input type="text" class="add-item-input" id="new-item-input" placeholder="Neuen Gegenstand hinzufügen…" onkeydown="if(event.key==='Enter')addItem()" />
+      <button class="add-item-btn" onclick="addItem()">+</button>
+    </div>
 
     <div class="modal-actions">
       <button class="btn btn-primary" style="flex:2" onclick="saveEdit()">💾 Speichern</button>
-      <button class="btn btn-danger" onclick="deleteBox()">🗑️</button>
+      <button class="btn btn-danger" onclick="deleteBox()">🗑️ Löschen</button>
     </div>
   </div>
 </div>
 
-<!-- ── Toast ── -->
 <div class="toast" id="toast"></div>
 
 <script>
-// ══════════════════════════════════════════════
-//  ROOMS
-// ══════════════════════════════════════════════
+// ── ROOMS ──────────────────────────────────────
 const ROOMS = [
-  { id: 'kueche',       label: '🍳 Küche',         color: '#f97316' },
-  { id: 'wohnzimmer',   label: '🛋️ Wohnzimmer',    color: '#8b5cf6' },
-  { id: 'schlafzimmer', label: '🛏️ Schlafzimmer',  color: '#06b6d4' },
-  { id: 'bad',          label: '🚿 Bad',             color: '#10b981' },
-  { id: 'keller',       label: '🔧 Keller',          color: '#78716c' },
-  { id: 'buecher',      label: '📚 Bücher',          color: '#b45309' },
-  { id: 'schallplatten',label: '🎵 Schallplatten',   color: '#7c3aed' },
-  { id: 'technik',      label: '🔌 Technik',         color: '#0369a1' },
-  { id: 'sonstiges',    label: '📦 Sonstiges',       color: '#9ca3af' },
+  { id: 'kueche',        label: '🍳 Küche',         color: '#f97316' },
+  { id: 'wohnzimmer',    label: '🛋️ Wohnzimmer',    color: '#8b5cf6' },
+  { id: 'schlafzimmer',  label: '🛏️ Schlafzimmer',  color: '#06b6d4' },
+  { id: 'bad',           label: '🚿 Bad',             color: '#10b981' },
+  { id: 'keller',        label: '🔧 Keller',          color: '#78716c' },
+  { id: 'buecher',       label: '📚 Bücher',          color: '#b45309' },
+  { id: 'schallplatten', label: '🎵 Schallplatten',   color: '#7c3aed' },
+  { id: 'technik',       label: '🔌 Technik',         color: '#0369a1' },
+  { id: 'sonstiges',     label: '📦 Sonstiges',       color: '#9ca3af' },
 ];
 
 function roomById(id) { return ROOMS.find(r => r.id === id) || null; }
 
-function renderChips(containerId, selectedId, onChange) {
-  const container = document.getElementById(containerId);
-  container.innerHTML = ROOMS.map(r => `
-    <button class="room-chip${selectedId === r.id ? ' selected' : ''}"
-      style="${selectedId === r.id ? `background:${r.color}` : ''}"
-      onclick="selectChip('${containerId}', '${r.id}', this)">
-      ${r.label}
-    </button>`).join('');
+function renderChips(containerId, selectedId) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = ROOMS.map(r =>
+    `<button type="button" class="room-chip${selectedId === r.id ? ' selected' : ''}"
+      style="${selectedId === r.id ? 'background:' + r.color : ''}"
+      onclick="selectChip('${containerId}','${r.id}',this)">${r.label}</button>`
+  ).join('');
+  el.dataset.selected = selectedId || '';
 }
 
 function selectChip(containerId, roomId, btn) {
-  const container = document.getElementById(containerId);
-  container.querySelectorAll('.room-chip').forEach(c => {
-    c.classList.remove('selected');
-    c.style.background = '';
-  });
-  const room = roomById(roomId);
-  btn.classList.add('selected');
-  btn.style.background = room ? room.color : '';
-  container.dataset.selected = roomId;
+  const el = document.getElementById(containerId);
+  const alreadySelected = el.dataset.selected === roomId;
+  el.querySelectorAll('.room-chip').forEach(c => { c.classList.remove('selected'); c.style.background = ''; });
+  if (!alreadySelected) {
+    btn.classList.add('selected');
+    btn.style.background = roomById(roomId)?.color || '';
+    el.dataset.selected = roomId;
+  } else {
+    el.dataset.selected = '';
+  }
 }
 
 function getSelectedRoom(containerId) {
   return document.getElementById(containerId).dataset.selected || '';
 }
 
-function setSelectedRoom(containerId, roomId) {
-  const container = document.getElementById(containerId);
-  container.dataset.selected = roomId || '';
-  container.querySelectorAll('.room-chip').forEach(c => {
-    c.classList.remove('selected');
-    c.style.background = '';
-  });
-  if (!roomId) return;
-  const room = roomById(roomId);
-  const btn = [...container.querySelectorAll('.room-chip')].find(c =>
-    c.getAttribute('onclick').includes(`'${roomId}'`));
-  if (btn && room) {
-    btn.classList.add('selected');
-    btn.style.background = room.color;
-  }
-}
-
-// ══════════════════════════════════════════════
-//  DATABASE
-// ══════════════════════════════════════════════
+// ── DATABASE ───────────────────────────────────
 const db = new Dexie('UmzugsDB');
 db.version(1).stores({ boxes: '++id, number, content, createdAt' });
+// v2 adds room; content is now stored as JSON array of item strings
 db.version(2).stores({ boxes: '++id, number, content, room, createdAt' });
 
-// ══════════════════════════════════════════════
-//  TABS
-// ══════════════════════════════════════════════
+// content is stored as JSON string array ["item1","item2",...]
+// Legacy boxes have plain text; we convert on read
+function parseItems(content) {
+  if (!content) return [];
+  try {
+    const parsed = JSON.parse(content);
+    if (Array.isArray(parsed)) return parsed;
+  } catch(e) {}
+  // Legacy: split by comma or newline
+  return content.split(/[,\n]+/).map(s => s.trim()).filter(Boolean);
+}
+
+function itemsToContent(items) {
+  return JSON.stringify(items);
+}
+
+function itemsToDisplay(items) {
+  return items.join(', ');
+}
+
+// ── TABS ───────────────────────────────────────
 let currentTab = 'add';
 
 function switchTab(tab) {
@@ -555,32 +325,20 @@ function switchTab(tab) {
   document.getElementById('tab-' + tab).classList.add('active');
   currentTab = tab;
   if (tab === 'list') renderAllBoxes();
-  if (tab === 'search') {
-    document.getElementById('search-input').focus();
-    doSearch(document.getElementById('search-input').value);
-  }
+  if (tab === 'search') { document.getElementById('search-input').focus(); doSearch(document.getElementById('search-input').value); }
   if (tab !== 'scan') stopScanner();
 }
 
-// ══════════════════════════════════════════════
-//  SPEECH RECOGNITION
-// ══════════════════════════════════════════════
-let recognition = null;
-let isListening = false;
-let fullTranscript = '';
+// ── SPEECH ─────────────────────────────────────
+let recognition = null, isListening = false, fullTranscript = '';
 
 function setupSpeech() {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    document.getElementById('mic-btn').disabled = true;
-    document.getElementById('mic-status').textContent = 'Spracherkennung nicht unterstützt — bitte Text manuell eingeben';
-    return;
-  }
-  recognition = new SpeechRecognition();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { document.getElementById('mic-btn').disabled = true; document.getElementById('mic-status').textContent = 'Spracherkennung nicht verfügbar'; return; }
+  recognition = new SR();
   recognition.lang = 'de-DE';
   recognition.continuous = true;
   recognition.interimResults = true;
-
   recognition.onresult = (e) => {
     let interim = '', newFinal = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -592,13 +350,7 @@ function setupSpeech() {
     box.textContent = fullTranscript + interim;
     box.classList.toggle('has-text', box.textContent.trim().length > 0);
   };
-
-  recognition.onerror = (e) => {
-    if (e.error === 'no-speech') return;
-    setListening(false);
-    showToast('Fehler: ' + e.error);
-  };
-
+  recognition.onerror = (e) => { if (e.error !== 'no-speech') { setListening(false); showToast('Fehler: ' + e.error); } };
   recognition.onend = () => { if (isListening) recognition.start(); };
 }
 
@@ -608,37 +360,35 @@ function toggleListening() {
 }
 function startListening() { isListening = true; setListening(true); recognition.start(); }
 function stopListening()  { isListening = false; setListening(false); recognition.stop(); }
-
 function setListening(on) {
-  const btn = document.getElementById('mic-btn');
-  const status = document.getElementById('mic-status');
-  btn.classList.toggle('listening', on);
-  btn.textContent = on ? '⏹️' : '🎙️';
-  status.textContent = on ? '🔴 Aufnahme läuft — nochmal tippen zum Stoppen' : 'Tippe auf das Mikrofon und sprich';
-  status.classList.toggle('listening', on);
+  document.getElementById('mic-btn').classList.toggle('listening', on);
+  document.getElementById('mic-btn').textContent = on ? '⏹️' : '🎙️';
+  const s = document.getElementById('mic-status');
+  s.textContent = on ? '🔴 Aufnahme läuft — nochmal tippen zum Stoppen' : 'Tippe auf das Mikrofon und sprich';
+  s.classList.toggle('listening', on);
 }
-
 function clearTranscript() {
   fullTranscript = '';
   const box = document.getElementById('transcript');
-  box.textContent = '';
-  box.classList.remove('has-text');
+  box.textContent = ''; box.classList.remove('has-text');
   if (isListening) stopListening();
 }
 
-// ══════════════════════════════════════════════
-//  SAVE BOX (new)
-// ══════════════════════════════════════════════
+// ── SAVE BOX ───────────────────────────────────
 async function saveBox() {
   const number = parseInt(document.getElementById('box-number').value);
   const voiceText = document.getElementById('transcript').textContent.trim();
   const manualText = document.getElementById('manual-text').value.trim();
-  const content = [voiceText, manualText].filter(Boolean).join('\n');
+  const rawText = [voiceText, manualText].filter(Boolean).join(', ');
   const room = getSelectedRoom('room-chips-add');
 
   if (!number || number < 1) { showToast('Bitte eine gültige Kistennummer eingeben'); return; }
-  if (!content) { showToast('Bitte Inhalt per Sprache oder Text eingeben'); return; }
+  if (!rawText) { showToast('Bitte Inhalt eingeben'); return; }
   if (isListening) stopListening();
+
+  // Split entered text into items
+  const items = rawText.split(/[,\n]+/).map(s => s.trim()).filter(Boolean);
+  const content = itemsToContent(items);
 
   const existing = await db.boxes.where('number').equals(number).first();
   if (existing) {
@@ -652,127 +402,163 @@ async function saveBox() {
 
   clearTranscript();
   document.getElementById('manual-text').value = '';
-  setSelectedRoom('room-chips-add', '');
+  renderChips('room-chips-add', '');
   await updateBoxCount();
   await autoNextNumber();
 }
 
 async function autoNextNumber() {
-  const numbers = await db.boxes.orderBy('number').toArray();
-  if (numbers.length === 0) { document.getElementById('box-number').value = 1; return; }
-  const max = Math.max(...numbers.map(b => b.number));
-  document.getElementById('box-number').value = max + 1;
+  const all = await db.boxes.orderBy('number').toArray();
+  document.getElementById('box-number').value = all.length === 0 ? 1 : Math.max(...all.map(b => b.number)) + 1;
 }
 
-// ══════════════════════════════════════════════
-//  SEARCH
-// ══════════════════════════════════════════════
+// ── SEARCH ─────────────────────────────────────
 async function doSearch(query) {
   const container = document.getElementById('search-results');
   query = query.trim().toLowerCase();
-  if (!query) {
-    container.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>Gib ein Stichwort ein</p></div>';
-    return;
-  }
+  if (!query) { container.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>Gib ein Stichwort ein</p></div>'; return; }
   const all = await db.boxes.orderBy('number').toArray();
   const results = all.filter(b => {
-    const roomLabel = roomById(b.room)?.label.toLowerCase() || '';
-    return b.content.toLowerCase().includes(query) || roomLabel.includes(query);
+    const items = parseItems(b.content).join(' ').toLowerCase();
+    const roomLabel = (roomById(b.room)?.label || '').toLowerCase();
+    return items.includes(query) || roomLabel.includes(query);
   });
-  if (results.length === 0) {
-    container.innerHTML = `<div class="empty-state"><div class="icon">😕</div><p>Nichts gefunden für "<strong>${escHtml(query)}</strong>"</p></div>`;
-    return;
-  }
-  container.innerHTML = results.map(b => boxItemHtml(b, query)).join('');
+  container.innerHTML = results.length === 0
+    ? `<div class="empty-state"><div class="icon">😕</div><p>Nichts gefunden für "<strong>${esc(query)}</strong>"</p></div>`
+    : results.map(b => boxItemHtml(b, query)).join('');
 }
 
-// ══════════════════════════════════════════════
-//  ALL BOXES
-// ══════════════════════════════════════════════
+// ── ALL BOXES ──────────────────────────────────
 async function renderAllBoxes() {
   const container = document.getElementById('all-boxes');
   const all = await db.boxes.orderBy('number').toArray();
-  if (all.length === 0) {
-    container.innerHTML = '<div class="empty-state"><div class="icon">📦</div><p>Noch keine Kisten erfasst</p></div>';
-    return;
-  }
-  container.innerHTML = all.map(b => boxItemHtml(b, '')).join('');
+  container.innerHTML = all.length === 0
+    ? '<div class="empty-state"><div class="icon">📦</div><p>Noch keine Kisten erfasst</p></div>'
+    : all.map(b => boxItemHtml(b, '')).join('');
 }
 
 function boxItemHtml(box, highlight) {
-  const preview = box.content.length > 120 ? box.content.substring(0, 120) + '…' : box.content;
-  const contentHtml = highlight ? highlightText(escHtml(preview), highlight) : escHtml(preview);
-  const date = new Date(box.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const items = parseItems(box.content);
+  const preview = items.slice(0, 5).join(', ') + (items.length > 5 ? ` … (+${items.length - 5})` : '');
+  const contentHtml = highlight ? hilite(esc(preview), highlight) : esc(preview);
+  const date = new Date(box.createdAt).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' });
   const room = roomById(box.room);
-  const borderColor = room ? room.color : 'var(--blue)';
-  const badgeHtml = room
-    ? `<span class="room-badge" style="background:${room.color}">${room.label}</span>`
-    : '';
+  const bc = room ? room.color : 'var(--blue)';
+  const badge = room ? `<span class="room-badge" style="background:${room.color}">${room.label}</span>` : '';
   return `
-    <div class="box-item" style="border-left-color:${borderColor}">
+    <div class="box-item" style="border-left-color:${bc}">
       <div class="box-item-header">
-        <span class="box-number-badge" style="background:${borderColor}">#${box.number}</span>
+        <span class="box-number-badge" style="background:${bc}">#${box.number}</span>
         <span class="box-item-title">Kiste ${box.number}</span>
-        ${badgeHtml}
-        <button onclick="openModal(${box.id})" style="margin-left:auto;border:none;background:var(--gray-100);border-radius:8px;padding:5px 11px;cursor:pointer;font-size:0.82rem;font-weight:600;color:var(--gray-600)">✏️ Edit</button>
+        ${badge}
+        <button class="edit-btn" onclick="openModal(${box.id})">✏️ Bearbeiten</button>
       </div>
       <div class="box-item-content">${contentHtml}</div>
-      <div class="box-item-date">Erfasst am ${date}</div>
+      <div class="box-item-date">Erfasst am ${date} · ${items.length} Gegenstände</div>
     </div>`;
 }
 
-function highlightText(text, query) {
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+function hilite(text, q) {
+  return text.replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi'), '<mark>$1</mark>');
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function escHtml(str) {
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-// ══════════════════════════════════════════════
-//  MODAL (edit)
-// ══════════════════════════════════════════════
+// ── MODAL ──────────────────────────────────────
 let currentModalId = null;
+
+function makeQrDataUrl(text) {
+  var qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  return qr.createDataURL(4, 0);
+}
 
 async function openModal(id) {
   const box = await db.boxes.get(id);
-  if (!box) return;
+  if (!box) { showToast('Kiste nicht gefunden'); return; }
   currentModalId = id;
 
+  const room = roomById(box.room);
+  const bc = room ? room.color : 'var(--blue)';
+
   document.getElementById('modal-box-num').textContent = '#' + box.number;
+  document.getElementById('modal-box-num').style.background = bc;
   document.getElementById('modal-title').textContent = `Kiste ${box.number}`;
-  document.getElementById('modal-textarea').value = box.content;
+  document.getElementById('modal-qr-img').src = makeQrDataUrl(String(box.number));
 
   renderChips('room-chips-modal', box.room || '');
-  if (box.room) setSelectedRoom('room-chips-modal', box.room);
 
-  await QRCode.toCanvas(document.getElementById('modal-qr-canvas'), String(box.number), {
-    width: 160, margin: 1, color: { dark: '#1f2937', light: '#ffffff' }
-  });
+  // Render checklist
+  const items = parseItems(box.content);
+  renderChecklist(items);
 
+  document.getElementById('new-item-input').value = '';
   document.getElementById('modal-overlay').classList.add('open');
+}
+
+function renderChecklist(items) {
+  const list = document.getElementById('modal-checklist');
+  list.innerHTML = items.map((item, i) =>
+    `<div class="checklist-item" id="ci-${i}" onclick="toggleCheck(${i})">
+      <input type="checkbox" id="cb-${i}" onclick="event.stopPropagation();toggleCheck(${i})" />
+      <label for="cb-${i}">${esc(item)}</label>
+    </div>`
+  ).join('');
+}
+
+function toggleCheck(i) {
+  const row = document.getElementById('ci-' + i);
+  const cb  = document.getElementById('cb-' + i);
+  if (!row) return;
+  cb.checked = !cb.checked;
+  row.classList.toggle('checked', cb.checked);
+}
+
+function addItem() {
+  const input = document.getElementById('new-item-input');
+  const val = input.value.trim();
+  if (!val) return;
+  const list = document.getElementById('modal-checklist');
+  const i = list.children.length;
+  const div = document.createElement('div');
+  div.className = 'checklist-item';
+  div.id = 'ci-' + i;
+  div.onclick = () => toggleCheck(i);
+  div.innerHTML = `<input type="checkbox" id="cb-${i}" onclick="event.stopPropagation();toggleCheck(${i})" /><label for="cb-${i}">${esc(val)}</label>`;
+  list.appendChild(div);
+  input.value = '';
+  input.focus();
 }
 
 async function saveEdit() {
   if (!currentModalId) return;
-  const content = document.getElementById('modal-textarea').value.trim();
-  const room = getSelectedRoom('room-chips-modal');
-  if (!content) { showToast('Inhalt darf nicht leer sein'); return; }
 
-  await db.boxes.update(currentModalId, { content, room, updatedAt: new Date().toISOString() });
-  closeModalDirect();
-  showToast('Kiste aktualisiert ✓');
+  // Collect unchecked items only (checked = removed)
+  const rows = document.querySelectorAll('#modal-checklist .checklist-item');
+  const remaining = [];
+  rows.forEach(row => {
+    const cb = row.querySelector('input[type=checkbox]');
+    const label = row.querySelector('label');
+    if (!cb.checked) remaining.push(label.textContent.trim());
+  });
+
+  if (remaining.length === 0) {
+    if (!confirm('Alle Gegenstände sind abgehakt — Kiste wirklich leer lassen?')) return;
+  }
+
+  const room = getSelectedRoom('room-chips-modal');
+  await db.boxes.update(currentModalId, {
+    content: itemsToContent(remaining),
+    room,
+    updatedAt: new Date().toISOString()
+  });
+
+  closeModal();
+  showToast('Kiste gespeichert ✓');
   if (currentTab === 'list') renderAllBoxes();
   if (currentTab === 'search') doSearch(document.getElementById('search-input').value);
-}
-
-function closeModal(e) {
-  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
-}
-function closeModalDirect() {
-  document.getElementById('modal-overlay').classList.remove('open');
-  currentModalId = null;
 }
 
 async function deleteBox() {
@@ -780,17 +566,17 @@ async function deleteBox() {
   const box = await db.boxes.get(currentModalId);
   if (!confirm(`Kiste #${box.number} wirklich löschen?`)) return;
   await db.boxes.delete(currentModalId);
-  closeModalDirect();
+  closeModal();
   await updateBoxCount();
   if (currentTab === 'list') renderAllBoxes();
   showToast(`Kiste #${box.number} gelöscht`);
 }
 
-// ══════════════════════════════════════════════
-//  QR SCANNER
-// ══════════════════════════════════════════════
-let scanner = null;
-let scannerRunning = false;
+function overlayClick(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); currentModalId = null; }
+
+// ── QR SCANNER ─────────────────────────────────
+let scanner = null, scannerRunning = false;
 
 async function startScanner() {
   if (scannerRunning) return;
@@ -799,14 +585,10 @@ async function startScanner() {
   document.getElementById('scan-result-area').innerHTML = '';
   scanner = new Html5Qrcode('reader');
   try {
-    await scanner.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 250, height: 250 } },
-      onScanSuccess, () => {}
-    );
+    await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 250 } }, onScanSuccess, () => {});
     scannerRunning = true;
-  } catch (e) {
-    showToast('Kamera konnte nicht gestartet werden: ' + e);
+  } catch(e) {
+    showToast('Kamera konnte nicht gestartet werden');
     resetScanBtn();
   }
 }
@@ -818,83 +600,67 @@ async function onScanSuccess(text) {
   const area = document.getElementById('scan-result-area');
   if (box) {
     const room = roomById(box.room);
-    const badgeHtml = room ? `<span class="room-badge" style="background:${room.color};margin-bottom:8px;display:inline-block">${room.label}</span>` : '';
+    const badge = room ? `<span class="room-badge" style="background:${room.color};display:inline-block;margin-bottom:8px">${room.label}</span>` : '';
+    const items = parseItems(box.content);
     area.innerHTML = `
       <div class="card scan-result">
         <div class="scan-box-num">#${box.number}</div>
-        <div style="text-align:center;margin:4px 0">${badgeHtml}</div>
-        <div class="scan-content">${escHtml(box.content)}</div>
+        <div style="text-align:center">${badge}</div>
+        <div class="scan-content">${items.map(i => '• ' + esc(i)).join('<br>')}</div>
         <button class="btn btn-secondary" style="width:100%;margin-top:12px" onclick="openModal(${box.id})">✏️ Bearbeiten</button>
       </div>`;
   } else {
-    area.innerHTML = `
-      <div class="card scan-result">
-        <div class="not-found">Kein Eintrag für Nummer "${escHtml(text)}"</div>
-        <div style="margin-top:8px;color:var(--gray-600)">Noch nicht erfasst.</div>
-      </div>`;
+    area.innerHTML = `<div class="card scan-result"><div class="not-found">Keine Kiste #${esc(text)} gefunden</div></div>`;
   }
 }
 
 async function stopScanner() {
-  if (scanner && scannerRunning) {
-    try { await scanner.stop(); } catch(e) {}
-    scanner = null;
-    scannerRunning = false;
-  }
+  if (scanner && scannerRunning) { try { await scanner.stop(); } catch(e) {} scanner = null; scannerRunning = false; }
   resetScanBtn();
 }
-
 function resetScanBtn() {
   document.getElementById('scan-btn').style.display = 'block';
   document.getElementById('stop-scan-btn').style.display = 'none';
 }
 
-// ══════════════════════════════════════════════
-//  UTILS
-// ══════════════════════════════════════════════
+// ── UTILS ──────────────────────────────────────
 async function updateBoxCount() {
-  const count = await db.boxes.count();
-  document.getElementById('box-count').textContent = count + (count === 1 ? ' Kiste' : ' Kisten');
+  const c = await db.boxes.count();
+  document.getElementById('box-count').textContent = c + (c === 1 ? ' Kiste' : ' Kisten');
 }
-
 function showToast(msg) {
   const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
+  t.textContent = msg; t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 3000);
 }
 
-// ══════════════════════════════════════════════
-//  DEMO DATA
-// ══════════════════════════════════════════════
+// ── DEMO DATA ──────────────────────────────────
 const DEMO_BOXES = [
-  { number: 1,  room: 'kueche',        content: 'Töpfe, Pfannen, Sieb, Schneidebrett, Küchenwaage, Nudelholz' },
-  { number: 2,  room: 'kueche',        content: 'Teller, Schüsseln, Tassen, Gläser — alles mit Zeitungspapier eingewickelt' },
-  { number: 3,  room: 'buecher',       content: 'Romane, Sachbücher, Bildbände' },
-  { number: 4,  room: 'buecher',       content: 'Kochbücher, Reiseführer, Comics' },
-  { number: 5,  room: 'schlafzimmer',  content: 'Bettwäsche, Kissen, Handtücher, Bettdecke' },
-  { number: 6,  room: 'technik',       content: 'Laptop-Ladekabel, Maus, Tastatur, USB-Hub, Monitor-Kabel' },
-  { number: 7,  room: 'schallplatten', content: 'Jazz-Platten, Rock-Klassiker, Hüllen, Nadeln, Reinigungsset' },
-  { number: 8,  room: 'bad',           content: 'Handtücher, Duschgel, Shampoo, Rasierer, Pflegeprodukte' },
-  { number: 9,  room: 'keller',        content: 'Werkzeug — Hammer, Schraubenzieher, Bohrmaschine, Schrauben, Dübel' },
-  { number: 10, room: 'wohnzimmer',    content: 'Dekoration, Bilderrahmen, Kerzen, Vasen, Kerzenhalter' },
+  { number:1,  room:'kueche',        content: JSON.stringify(['Töpfe','Pfannen','Sieb','Schneidebrett','Küchenwaage','Nudelholz']) },
+  { number:2,  room:'kueche',        content: JSON.stringify(['Teller','Schüsseln','Tassen','Gläser','Besteck']) },
+  { number:3,  room:'buecher',       content: JSON.stringify(['Romane','Sachbücher','Bildbände','Reiseführer']) },
+  { number:4,  room:'buecher',       content: JSON.stringify(['Kochbücher','Comics','Lexika']) },
+  { number:5,  room:'schlafzimmer',  content: JSON.stringify(['Bettwäsche','Kissen','Bettdecke','Handtücher']) },
+  { number:6,  room:'technik',       content: JSON.stringify(['Laptop-Ladekabel','Maus','Tastatur','USB-Hub','HDMI-Kabel']) },
+  { number:7,  room:'schallplatten', content: JSON.stringify(['Jazz-Platten','Rock-Klassiker','Nadeln','Reinigungsset','Plattenspieler-Kabel']) },
+  { number:8,  room:'bad',           content: JSON.stringify(['Handtücher','Duschgel','Shampoo','Rasierer','Föhn']) },
+  { number:9,  room:'keller',        content: JSON.stringify(['Hammer','Schraubenzieher','Bohrmaschine','Schrauben','Dübel']) },
+  { number:10, room:'wohnzimmer',    content: JSON.stringify(['Dekoration','Bilderrahmen','Kerzen','Vasen']) },
 ];
 
 async function seedDemoData() {
   const existing = await db.boxes.count();
   if (existing > 0 && !confirm(`Es gibt bereits ${existing} Kiste(n). Demo-Daten trotzdem hinzufügen?`)) return;
-  for (const demo of DEMO_BOXES) {
-    const exists = await db.boxes.where('number').equals(demo.number).first();
-    if (!exists) await db.boxes.add({ ...demo, createdAt: new Date().toISOString() });
+  for (const d of DEMO_BOXES) {
+    const exists = await db.boxes.where('number').equals(d.number).first();
+    if (!exists) await db.boxes.add({ ...d, createdAt: new Date().toISOString() });
   }
   await updateBoxCount();
-  await renderAllBoxes();
+  renderAllBoxes();
   showToast('10 Demo-Kisten hinzugefügt ✓');
 }
 
-// ══════════════════════════════════════════════
-//  INIT
-// ══════════════════════════════════════════════
+// ── INIT ───────────────────────────────────────
 (async () => {
   renderChips('room-chips-add', '');
   renderChips('room-chips-modal', '');
