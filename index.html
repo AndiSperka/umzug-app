@@ -484,11 +484,10 @@ const ROOMS = [
   { id: 'wohnzimmer',   label: '🛋️ Wohnzimmer',    color: '#8b5cf6' },
   { id: 'schlafzimmer', label: '🛏️ Schlafzimmer',  color: '#06b6d4' },
   { id: 'bad',          label: '🚿 Bad',             color: '#10b981' },
-  { id: 'buero',        label: '💼 Büro',            color: '#3b82f6' },
   { id: 'keller',       label: '🔧 Keller',          color: '#78716c' },
-  { id: 'garage',       label: '🚗 Garage',          color: '#6b7280' },
-  { id: 'flur',         label: '🚪 Flur',            color: '#ec4899' },
-  { id: 'kind',         label: '🧸 Kinderzimmer',    color: '#f59e0b' },
+  { id: 'buecher',      label: '📚 Bücher',          color: '#b45309' },
+  { id: 'schallplatten',label: '🎵 Schallplatten',   color: '#7c3aed' },
+  { id: 'technik',      label: '🔌 Technik',         color: '#0369a1' },
   { id: 'sonstiges',    label: '📦 Sonstiges',       color: '#9ca3af' },
 ];
 
@@ -868,16 +867,16 @@ function showToast(msg) {
 //  DEMO DATA
 // ══════════════════════════════════════════════
 const DEMO_BOXES = [
-  { number: 1,  room: 'kueche',       content: 'Töpfe, Pfannen, Sieb, Schneidebrett, Küchenwaage, Nudelholz' },
-  { number: 2,  room: 'kueche',       content: 'Teller, Schüsseln, Tassen, Gläser — alles mit Zeitungspapier eingewickelt' },
-  { number: 3,  room: 'wohnzimmer',   content: 'Bücher — Romane, Sachbücher, Kochbücher, Bildbände' },
-  { number: 4,  room: 'wohnzimmer',   content: 'Dekoration, Bilderrahmen, Kerzen, Vasen, Kerzenhalter' },
-  { number: 5,  room: 'schlafzimmer', content: 'Bettwäsche, Kissen, Handtücher, Bettdecke' },
-  { number: 6,  room: 'buero',        content: 'Laptop-Ladekabel, Maus, Tastatur, USB-Hub, Monitor-Kabel, Drucker' },
-  { number: 7,  room: 'buero',        content: 'Ordner, Dokumente, Briefumschläge, Stifte, Notizblöcke, Hefter' },
-  { number: 8,  room: 'bad',          content: 'Handtücher, Duschgel, Shampoo, Rasierer, Pflegeprodukte, Haartrocknner' },
-  { number: 9,  room: 'keller',       content: 'Werkzeug — Hammer, Schraubenzieher, Bohrmaschine, Schrauben, Dübel' },
-  { number: 10, room: 'sonstiges',    content: 'TV-Fernbedienungen, alte Kabel-Box, Spielekonsole, Controller, Spiele' },
+  { number: 1,  room: 'kueche',        content: 'Töpfe, Pfannen, Sieb, Schneidebrett, Küchenwaage, Nudelholz' },
+  { number: 2,  room: 'kueche',        content: 'Teller, Schüsseln, Tassen, Gläser — alles mit Zeitungspapier eingewickelt' },
+  { number: 3,  room: 'buecher',       content: 'Romane, Sachbücher, Bildbände' },
+  { number: 4,  room: 'buecher',       content: 'Kochbücher, Reiseführer, Comics' },
+  { number: 5,  room: 'schlafzimmer',  content: 'Bettwäsche, Kissen, Handtücher, Bettdecke' },
+  { number: 6,  room: 'technik',       content: 'Laptop-Ladekabel, Maus, Tastatur, USB-Hub, Monitor-Kabel' },
+  { number: 7,  room: 'schallplatten', content: 'Jazz-Platten, Rock-Klassiker, Hüllen, Nadeln, Reinigungsset' },
+  { number: 8,  room: 'bad',           content: 'Handtücher, Duschgel, Shampoo, Rasierer, Pflegeprodukte' },
+  { number: 9,  room: 'keller',        content: 'Werkzeug — Hammer, Schraubenzieher, Bohrmaschine, Schrauben, Dübel' },
+  { number: 10, room: 'wohnzimmer',    content: 'Dekoration, Bilderrahmen, Kerzen, Vasen, Kerzenhalter' },
 ];
 
 async function seedDemoData() {
