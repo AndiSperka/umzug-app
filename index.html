@@ -41,13 +41,12 @@
     .card{background:#fff;border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh)}
     .card-label{font-size:.72rem;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
 
-    /* ── Erfassen: top meta row ── */
-    .meta-row{display:flex;align-items:stretch;gap:10px}
-    .meta-row .card{flex:1;padding:12px 14px}
-
-    .box-num-display{font-size:2.4rem;font-weight:800;color:var(--blue);line-height:1;text-align:center}
-    .box-num-sub{font-size:.72rem;color:var(--g400);text-align:center;margin-top:2px}
-    .box-num-manual{width:100%;border:none;font-size:2rem;font-weight:800;color:var(--blue);text-align:center;background:transparent;outline:none;padding:0}
+    /* ── Erfassen: number row ── */
+    .num-row{display:flex;align-items:center;gap:12px}
+    .num-label{font-size:.85rem;font-weight:700;color:var(--g600);white-space:nowrap}
+    .box-num-manual{width:90px;border:2px solid var(--g200);border-radius:10px;font-size:1.6rem;font-weight:800;color:var(--blue);text-align:center;background:var(--g50);outline:none;padding:6px 4px}
+    .box-num-manual:focus{border-color:var(--blue);background:#fff}
+    .next-hint{font-size:.78rem;color:var(--g400);flex:1}
 
     /* ── Room chips ── */
     .room-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -171,20 +170,20 @@
   <!-- ══ ERFASSEN ══ -->
   <div class="tab active" id="tab-content-add">
 
-    <!-- Nummer + Raum nebeneinander -->
-    <div class="meta-row">
-      <div class="card" style="flex:0 0 auto;min-width:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
-        <div class="card-label">Kiste</div>
+    <div class="card">
+      <div class="card-label">Kistennummer</div>
+      <div class="num-row">
+        <span class="num-label">Kiste #</span>
         <input class="box-num-manual" id="box-number" type="number" min="1" value="1" />
-        <div class="box-num-sub">Nummer</div>
-      </div>
-      <div class="card" style="flex:1">
-        <div class="card-label">Raum</div>
-        <div class="room-chips" id="room-chips-add"></div>
+        <span class="next-hint">wird automatisch hochgezählt</span>
       </div>
     </div>
 
-    <!-- Mic + Transcript in einer Card -->
+    <div class="card">
+      <div class="card-label">Raum</div>
+      <div class="room-chips" id="room-chips-add"></div>
+    </div>
+
     <div class="card">
       <div class="mic-section">
         <button class="mic-btn" id="mic-btn" onclick="toggleListening()">🎙️</button>
