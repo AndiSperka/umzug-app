@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR-Codes drucken — Umzugs-App</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f3f4f6;
+      color: #1f2937;
+    }
+
+    /* ── Screen UI ── */
+    .screen-only {
+      background: #2563eb;
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .screen-only h1 { font-size: 1.1rem; flex: 1; }
+
+    .controls {
+      background: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .controls label { font-size: 0.9rem; font-weight: 600; }
+    .controls input[type=number] {
+      width: 70px;
+      padding: 8px 10px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .controls input[type=number]:focus { outline: none; border-color: #2563eb; }
+
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-secondary { background: #f3f4f6; color: #1f2937; }
+
+    /* ── Grid ── */
+    .grid-wrap { padding: 24px; }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .qr-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px 12px 12px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      border: 2px solid #e5e7eb;
+    }
+    .qr-card canvas { border-radius: 6px; }
+    .qr-label {
+      margin-top: 10px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #2563eb;
+    }
+    .qr-sublabel {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    /* ── Print ── */
+    @media print {
+      body { background: white; }
+      .screen-only, .controls, .grid-wrap > *:not(.qr-grid) { display: none !important; }
+      .grid-wrap { padding: 0; }
+
+      .qr-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8mm;
+        max-width: 100%;
+        page-break-inside: avoid;
+      }
+
+      .qr-card {
+        border: 1.5px solid #ccc;
+        border-radius: 6px;
+        padding: 8px 6px 6px;
+        box-shadow: none;
+        page-break-inside: avoid;
+      }
+
+      .qr-card canvas {
+        width: 100% !important;
+        height: auto !important;
+      }
+
+      .qr-label { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="screen-only">
+  <span style="font-size:1.5rem">📦</span>
+  <h1>QR-Codes drucken</h1>
+  <a href="index.html" class="btn btn-secondary" style="text-decoration:none">← Zurück zur App</a>
+</div>
+
+<div class="controls screen-only" style="background:#f8fafc;border-top:none">
+  <label>Von Kiste #</label>
+  <input type="number" id="from" value="1" min="1" max="999" />
+  <label>Bis Kiste #</label>
+  <input type="number" id="to" value="10" min="1" max="999" />
+  <button class="btn btn-primary" onclick="generate()">Generieren</button>
+  <button class="btn btn-secondary" onclick="window.print()">🖨️ Drucken / PDF</button>
+</div>
+
+<div class="grid-wrap">
+  <div class="qr-grid" id="grid"></div>
+</div>
+
+<script>
+async function generate() {
+  const from = parseInt(document.getElementById('from').value) || 1;
+  const to   = parseInt(document.getElementById('to').value)   || 10;
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  for (let i = from; i <= Math.min(to, from + 49); i++) {
+    const card = document.createElement('div');
+    card.className = 'qr-card';
+
+    const canvas = document.createElement('canvas');
+    card.appendChild(canvas);
+
+    const label = document.createElement('div');
+    label.className = 'qr-label';
+    label.textContent = 'Kiste #' + i;
+    card.appendChild(label);
+
+    const sub = document.createElement('div');
+    sub.className = 'qr-sublabel';
+    sub.textContent = 'Umzug';
+    card.appendChild(sub);
+
+    grid.appendChild(card);
+
+    await QRCode.toCanvas(canvas, String(i), {
+      width: 160,
+      margin: 1,
+      color: { dark: '#1f2937', light: '#ffffff' }
+    });
+  }
+}
+
+generate();
+</script>
+</body>
+</html>
