@@ -407,6 +407,10 @@
 
   <!-- ══ TAB: ALLE KISTEN ══ -->
   <div class="tab" id="tab-content-list">
+    <div style="display:flex;gap:10px;margin-bottom:16px">
+      <a href="print-qr.html" target="_blank" class="btn btn-secondary" style="flex:1;text-decoration:none">🖨️ QR-Codes drucken</a>
+      <button class="btn btn-secondary" style="flex:1" onclick="seedDemoData()">🎲 Demo-Daten</button>
+    </div>
     <div id="all-boxes"></div>
   </div>
 
@@ -766,6 +770,38 @@ function showToast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ══════════════════════════════════════════════
+//  DEMO DATA
+// ══════════════════════════════════════════════
+const DEMO_BOXES = [
+  { number: 1,  content: 'Küche: Töpfe, Pfannen, Sieb, Schneidebrett, Küchenwaage, Nudelholz' },
+  { number: 2,  content: 'Küche: Teller, Schüsseln, Tassen, Gläser — alles mit Zeitungspapier eingewickelt' },
+  { number: 3,  content: 'Wohnzimmer: Bücher — Romane, Sachbücher, Kochbücher, Bildbände' },
+  { number: 4,  content: 'Wohnzimmer: Dekoration, Bilderrahmen, Kerzen, Vasen, Kerzenhalter' },
+  { number: 5,  content: 'Schlafzimmer: Bettwäsche, Kissen, Handtücher, Bettdecke' },
+  { number: 6,  content: 'Büro: Laptop-Ladekabel, Maus, Tastatur, USB-Hub, Monitor-Kabel, Drucker' },
+  { number: 7,  content: 'Büro: Ordner, Dokumente, Briefumschläge, Stifte, Notizblöcke, Hefter' },
+  { number: 8,  content: 'Bad: Handtücher, Duschgel, Shampoo, Rasierer, Pflegeprodukte, Haartrocknner' },
+  { number: 9,  content: 'Keller: Werkzeug — Hammer, Schraubenzieher, Bohrmaschine, Schrauben, Dübel' },
+  { number: 10, content: 'Elektronik: TV-Fernbedienungen, alte Kabel-Box, Spielekonsole, Controller, Spiele' },
+];
+
+async function seedDemoData() {
+  const existing = await db.boxes.count();
+  if (existing > 0) {
+    if (!confirm(`Es gibt bereits ${existing} Kiste(n). Demo-Daten trotzdem hinzufügen?`)) return;
+  }
+  for (const demo of DEMO_BOXES) {
+    const exists = await db.boxes.where('number').equals(demo.number).first();
+    if (!exists) {
+      await db.boxes.add({ ...demo, createdAt: new Date().toISOString() });
+    }
+  }
+  await updateBoxCount();
+  await renderAllBoxes();
+  showToast('10 Demo-Kisten hinzugefügt ✓');
 }
 
 // ══════════════════════════════════════════════
