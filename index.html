@@ -182,8 +182,13 @@
 
   <!-- ALLE KISTEN -->
   <div class="tab" id="tab-content-list">
+    <div style="display:flex;gap:10px;margin-bottom:10px">
+      <a href="print-qr.html" target="_blank" class="btn btn-secondary" style="flex:1;text-decoration:none">🖨️ QR-Codes</a>
+      <button class="btn btn-secondary" style="flex:1" onclick="exportData()">💾 Export</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('import-input').click()">📂 Import</button>
+    </div>
+    <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(event)" />
     <div style="display:flex;gap:10px;margin-bottom:16px">
-      <a href="print-qr.html" target="_blank" class="btn btn-secondary" style="flex:1;text-decoration:none">🖨️ QR-Codes drucken</a>
       <button class="btn btn-secondary" style="flex:1" onclick="seedDemoData()">🎲 Demo-Daten</button>
     </div>
     <div id="all-boxes"></div>
@@ -566,6 +571,46 @@ async function stopScanner() {
 function resetScanBtn() {
   document.getElementById('scan-btn').style.display='block';
   document.getElementById('stop-scan-btn').style.display='none';
+}
+
+// ── EXPORT / IMPORT ────────────────────────────
+async function exportData() {
+  const all = await db.boxes.orderBy('number').toArray();
+  if (all.length === 0) { showToast('Keine Kisten zum Exportieren'); return; }
+  const json = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), boxes: all }, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const date = new Date().toISOString().slice(0,10);
+  a.href = url; a.download = `umzug-backup-${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`${all.length} Kisten exportiert ✓`);
+}
+
+async function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const boxes = data.boxes || (Array.isArray(data) ? data : null);
+    if (!boxes) { showToast('Ungültiges Format'); return; }
+    const existing = await db.boxes.count();
+    if (existing > 0 && !confirm(`Es gibt bereits ${existing} Kiste(n). Import trotzdem hinzufügen?\n(Bestehende Kisten bleiben erhalten, nur neue Nummern werden ergänzt)`)) return;
+    let added = 0;
+    for (const box of boxes) {
+      const { id, ...data } = box;
+      const ex = await db.boxes.where('number').equals(box.number).first();
+      if (!ex) { await db.boxes.add(data); added++; }
+    }
+    await updateBoxCount();
+    renderAllBoxes();
+    showToast(`${added} Kisten importiert ✓`);
+  } catch(e) {
+    showToast('Fehler beim Importieren: ' + e.message);
+  }
 }
 
 // ── UTILS ──────────────────────────────────────
