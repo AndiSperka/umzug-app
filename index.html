@@ -709,11 +709,12 @@ function boxItemHtml(box, highlight) {
     ? `<span class="room-badge" style="background:${room.color}">${room.label}</span>`
     : '';
   return `
-    <div class="box-item" style="border-left-color:${borderColor}" onclick="openModal(${box.id})">
+    <div class="box-item" style="border-left-color:${borderColor}">
       <div class="box-item-header">
         <span class="box-number-badge" style="background:${borderColor}">#${box.number}</span>
         <span class="box-item-title">Kiste ${box.number}</span>
         ${badgeHtml}
+        <button onclick="openModal(${box.id})" style="margin-left:auto;border:none;background:var(--gray-100);border-radius:8px;padding:5px 11px;cursor:pointer;font-size:0.82rem;font-weight:600;color:var(--gray-600)">✏️ Edit</button>
       </div>
       <div class="box-item-content">${contentHtml}</div>
       <div class="box-item-date">Erfasst am ${date}</div>
