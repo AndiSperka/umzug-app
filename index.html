@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Umzugs-App</title>
+  <meta name="description" content="Kisteninhalt per Sprache erfassen und per QR-Code abrufen" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Umzug" />
+
+  <!-- Dependencies via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/dexie@3.2.4/dist/dexie.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --green: #16a34a;
+      --red: #dc2626;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-600: #4b5563;
+      --gray-800: #1f2937;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-800);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--blue);
+      color: white;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    header h1 { font-size: 1.2rem; font-weight: 700; flex: 1; }
+    header .box-count {
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+    }
+
+    /* ── Tab Nav ── */
+    nav {
+      display: flex;
+      background: white;
+      border-bottom: 1px solid var(--gray-200);
+      position: sticky;
+      top: 57px;
+      z-index: 99;
+    }
+    nav button {
+      flex: 1;
+      padding: 12px 8px;
+      border: none;
+      background: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--gray-400);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    nav button .icon { font-size: 1.3rem; }
+    nav button.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    /* ── Main ── */
+    main { flex: 1; padding: 16px; max-width: 600px; width: 100%; margin: 0 auto; }
+
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; color: var(--gray-800); }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+      justify-content: center;
+    }
+    .btn-primary { background: var(--blue); color: white; width: 100%; }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-danger { background: var(--red); color: white; }
+    .btn-secondary { background: var(--gray-100); color: var(--gray-800); }
+    .btn-green { background: var(--green); color: white; width: 100%; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Mic Button ── */
+    .mic-wrap { display: flex; justify-content: center; margin: 16px 0; }
+    .mic-btn {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      border: none;
+      background: var(--blue);
+      color: white;
+      font-size: 2rem;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(37,99,235,0.4);
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mic-btn:active, .mic-btn.listening {
+      background: var(--red);
+      box-shadow: 0 4px 24px rgba(220,38,38,0.5);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    /* ── Transcript ── */
+    .transcript-box {
+      min-height: 60px;
+      background: var(--gray-50);
+      border: 2px dashed var(--gray-200);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.95rem;
+      color: var(--gray-600);
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .transcript-box.has-text { border-color: var(--blue); color: var(--gray-800); background: white; }
+
+    /* ── Status ── */
+    .status-hint {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--gray-400);
+      margin-bottom: 8px;
+    }
+    .status-hint.listening { color: var(--red); font-weight: 600; }
+
+    /* ── Box Number ── */
+    .box-number-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .box-number-row label { font-size: 0.9rem; font-weight: 600; white-space: nowrap; }
+    .number-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 2px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .number-input:focus { outline: none; border-color: var(--blue); }
+    .btn-auto { padding: 10px 14px; white-space: nowrap; }
+
+    /* ── Search ── */
+    .search-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--gray-200);
+      border-radius: var(--radius);
+      font-size: 1rem;
+      margin-bottom: 16px;
+    }
+    .search-input:focus { outline: none; border-color: var(--blue); }
+
+    /* ── Box List ── */
+    .box-item {
+      background: white;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border-left: 4px solid var(--blue);
+    }
+    .box-item:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .box-item-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .box-number-badge {
+      background: var(--blue);
+      color: white;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      min-width: 40px;
+      text-align: center;
+    }
+    .box-item-content { font-size: 0.85rem; color: var(--gray-600); line-height: 1.4; }
+    .box-item-content mark { background: #fef08a; border-radius: 2px; padding: 0 2px; }
+    .box-item-date { font-size: 0.75rem; color: var(--gray-400); margin-top: 4px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--gray-400);
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.95rem; }
+
+    /* ── QR Code ── */
+    .qr-wrap { display: flex; justify-content: center; margin: 16px 0; }
+    #qr-canvas { border-radius: 8px; }
+
+    /* ── Scanner ── */
+    #reader { border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+    .scan-result {
+      background: var(--gray-50);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+    }
+    .scan-result .scan-box-num {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--blue);
+    }
+    .scan-result .scan-content {
+      margin-top: 8px;
+      font-size: 0.95rem;
+      color: var(--gray-600);
+      line-height: 1.6;
+      text-align: left;
+    }
+    .scan-result .not-found { color: var(--red); font-weight: 600; }
+
+    /* ── Detail Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white;
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 20px;
+      width: 100%;
+      max-width: 600px;
+      max-height: 80dvh;
+      overflow-y: auto;
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .modal-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .modal-header h3 { flex: 1; font-size: 1.1rem; }
+    .modal-content { font-size: 0.95rem; color: var(--gray-600); line-height: 1.6; white-space: pre-wrap; margin-bottom: 16px; }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-qr { display: flex; justify-content: center; margin-bottom: 16px; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--gray-800);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 100px;
+      font-size: 0.9rem;
+      z-index: 999;
+      transition: transform 0.3s ease;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media print {
+      header, nav, .btn, .mic-wrap, .search-input { display: none !important; }
+      .modal-overlay { position: static; background: none; display: block !important; }
+      .modal { max-height: none; border-radius: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.5rem">📦</span>
+  <h1>Umzugs-App</h1>
+  <span class="box-count" id="box-count">0 Kisten</span>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('add')" id="tab-add">
+    <span class="icon">🎙️</span>Erfassen
+  </button>
+  <button onclick="switchTab('search')" id="tab-search">
+    <span class="icon">🔍</span>Suchen
+  </button>
+  <button onclick="switchTab('scan')" id="tab-scan">
+    <span class="icon">📷</span>Scannen
+  </button>
+  <button onclick="switchTab('list')" id="tab-list">
+    <span class="icon">📋</span>Alle Kisten
+  </button>
+</nav>
+
+<main>
+
+  <!-- ══ TAB: ERFASSEN ══ -->
+  <div class="tab active" id="tab-content-add">
+    <div class="card">
+      <h2>Kistennummer</h2>
+      <div class="box-number-row">
+        <label>Kiste #</label>
+        <input type="number" id="box-number" class="number-input" min="1" value="1" />
+        <button class="btn btn-secondary btn-auto" onclick="autoNextNumber()">Nächste</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Inhalt per Sprache eingeben</h2>
+      <div class="mic-wrap">
+        <button class="mic-btn" id="mic-btn" onclick="toggleListening()" title="Tippen zum Sprechen">
+          🎙️
+        </button>
+      </div>
+      <div class="status-hint" id="mic-status">Tippe auf das Mikrofon und sprich</div>
+      <div class="transcript-box" id="transcript" placeholder="Hier erscheint dein Text..."></div>
+      <button class="btn btn-secondary" style="width:100%;margin-bottom:8px" onclick="clearTranscript()">Text löschen</button>
+    </div>
+
+    <div class="card">
+      <h2>Oder Text eingeben</h2>
+      <textarea id="manual-text"
+        style="width:100%;min-height:80px;padding:10px;border:2px solid var(--gray-200);border-radius:8px;font-size:0.95rem;resize:vertical"
+        placeholder="z.B. Küchentöpfe, Besteck, Kaffeemaschine..."></textarea>
+    </div>
+
+    <button class="btn btn-green" onclick="saveBox()">💾 Kiste speichern</button>
+  </div>
+
+  <!-- ══ TAB: SUCHEN ══ -->
+  <div class="tab" id="tab-content-search">
+    <input type="search" class="search-input" id="search-input"
+      placeholder="Was suchst du? z.B. Kaffeemaschine..."
+      oninput="doSearch(this.value)" />
+    <div id="search-results"></div>
+  </div>
+
+  <!-- ══ TAB: SCANNEN ══ -->
+  <div class="tab" id="tab-content-scan">
+    <div class="card">
+      <h2>QR-Code scannen</h2>
+      <div id="reader"></div>
+      <button class="btn btn-primary" id="scan-btn" onclick="startScanner()">📷 Scanner starten</button>
+      <button class="btn btn-secondary" id="stop-scan-btn" onclick="stopScanner()" style="display:none;width:100%;margin-top:8px">■ Scanner stoppen</button>
+    </div>
+    <div id="scan-result-area"></div>
+  </div>
+
+  <!-- ══ TAB: ALLE KISTEN ══ -->
+  <div class="tab" id="tab-content-list">
+    <div id="all-boxes"></div>
+  </div>
+
+</main>
+
+<!-- ── Detail Modal ── -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <span class="box-number-badge" id="modal-box-num">1</span>
+      <h3 id="modal-title">Kisteninhalt</h3>
+      <button onclick="closeModalDirect()" style="border:none;background:none;font-size:1.3rem;cursor:pointer">✕</button>
+    </div>
+    <div class="modal-qr"><canvas id="modal-qr-canvas"></canvas></div>
+    <div class="modal-content" id="modal-content"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="printQR()">🖨️ QR drucken</button>
+      <button class="btn btn-danger" onclick="deleteBox()">🗑️ Löschen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  DATABASE
+// ══════════════════════════════════════════════
+const db = new Dexie('UmzugsDB');
+db.version(1).stores({
+  boxes: '++id, number, content, createdAt'
+});
+
+// ══════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════
+let currentTab = 'add';
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-content-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  currentTab = tab;
+
+  if (tab === 'list') renderAllBoxes();
+  if (tab === 'search') {
+    document.getElementById('search-input').focus();
+    doSearch(document.getElementById('search-input').value);
+  }
+  if (tab !== 'scan') stopScanner();
+}
+
+// ══════════════════════════════════════════════
+//  SPEECH RECOGNITION
+// ══════════════════════════════════════════════
+let recognition = null;
+let isListening = false;
+let fullTranscript = '';
+
+function setupSpeech() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('mic-btn').disabled = true;
+    document.getElementById('mic-status').textContent = 'Spracherkennung nicht unterstützt — bitte Text manuell eingeben';
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.lang = 'de-DE';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onresult = (e) => {
+    let interim = '';
+    let newFinal = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) {
+        newFinal += e.results[i][0].transcript + ' ';
+      } else {
+        interim += e.results[i][0].transcript;
+      }
+    }
+    if (newFinal) fullTranscript += newFinal;
+    const box = document.getElementById('transcript');
+    box.textContent = fullTranscript + interim;
+    box.classList.toggle('has-text', box.textContent.trim().length > 0);
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error === 'no-speech') return;
+    setListening(false);
+    showToast('Fehler: ' + e.error);
+  };
+
+  recognition.onend = () => {
+    if (isListening) recognition.start(); // keep going
+  };
+}
+
+function toggleListening() {
+  if (!recognition) { showToast('Spracherkennung nicht verfügbar'); return; }
+  isListening ? stopListening() : startListening();
+}
+
+function startListening() {
+  isListening = true;
+  setListening(true);
+  recognition.start();
+}
+
+function stopListening() {
+  isListening = false;
+  setListening(false);
+  recognition.stop();
+}
+
+function setListening(on) {
+  const btn = document.getElementById('mic-btn');
+  const status = document.getElementById('mic-status');
+  btn.classList.toggle('listening', on);
+  btn.textContent = on ? '⏹️' : '🎙️';
+  status.textContent = on ? '🔴 Aufnahme läuft — nochmal tippen zum Stoppen' : 'Tippe auf das Mikrofon und sprich';
+  status.classList.toggle('listening', on);
+}
+
+function clearTranscript() {
+  fullTranscript = '';
+  const box = document.getElementById('transcript');
+  box.textContent = '';
+  box.classList.remove('has-text');
+  if (isListening) stopListening();
+}
+
+// ══════════════════════════════════════════════
+//  SAVE BOX
+// ══════════════════════════════════════════════
+async function saveBox() {
+  const number = parseInt(document.getElementById('box-number').value);
+  const voiceText = document.getElementById('transcript').textContent.trim();
+  const manualText = document.getElementById('manual-text').value.trim();
+  const content = [voiceText, manualText].filter(Boolean).join('\n');
+
+  if (!number || number < 1) { showToast('Bitte eine gültige Kistennummer eingeben'); return; }
+  if (!content) { showToast('Bitte Inhalt per Sprache oder Text eingeben'); return; }
+
+  if (isListening) stopListening();
+
+  // Check if box number already exists
+  const existing = await db.boxes.where('number').equals(number).first();
+  if (existing) {
+    if (!confirm(`Kiste #${number} existiert bereits. Inhalt ersetzen?`)) return;
+    await db.boxes.update(existing.id, { content, createdAt: new Date().toISOString() });
+    showToast(`Kiste #${number} aktualisiert ✓`);
+  } else {
+    await db.boxes.add({ number, content, createdAt: new Date().toISOString() });
+    showToast(`Kiste #${number} gespeichert ✓`);
+  }
+
+  clearTranscript();
+  document.getElementById('manual-text').value = '';
+  await updateBoxCount();
+  await autoNextNumber();
+}
+
+async function autoNextNumber() {
+  const all = await db.boxes.orderBy('number').keys();
+  const numbers = await db.boxes.orderBy('number').toArray();
+  if (numbers.length === 0) {
+    document.getElementById('box-number').value = 1;
+    return;
+  }
+  const max = Math.max(...numbers.map(b => b.number));
+  document.getElementById('box-number').value = max + 1;
+}
+
+// ══════════════════════════════════════════════
+//  SEARCH
+// ══════════════════════════════════════════════
+async function doSearch(query) {
+  const container = document.getElementById('search-results');
+  query = query.trim().toLowerCase();
+
+  if (!query) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>Gib ein Stichwort ein</p></div>';
+    return;
+  }
+
+  const all = await db.boxes.orderBy('number').toArray();
+  const results = all.filter(b => b.content.toLowerCase().includes(query));
+
+  if (results.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">😕</div><p>Nichts gefunden für "<strong>${escHtml(query)}</strong>"</p></div>`;
+    return;
+  }
+
+  container.innerHTML = results.map(b => boxItemHtml(b, query)).join('');
+}
+
+// ══════════════════════════════════════════════
+//  ALL BOXES
+// ══════════════════════════════════════════════
+async function renderAllBoxes() {
+  const container = document.getElementById('all-boxes');
+  const all = await db.boxes.orderBy('number').toArray();
+
+  if (all.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📦</div><p>Noch keine Kisten erfasst</p></div>';
+    return;
+  }
+
+  container.innerHTML = all.map(b => boxItemHtml(b, '')).join('');
+}
+
+function boxItemHtml(box, highlight) {
+  const content = highlight ? highlightText(escHtml(box.content), highlight) : escHtml(box.content);
+  const date = new Date(box.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const preview = box.content.length > 120 ? box.content.substring(0, 120) + '…' : box.content;
+  return `
+    <div class="box-item" onclick="openModal(${box.id})">
+      <div class="box-item-header">
+        <span class="box-number-badge">#${box.number}</span>
+        <span style="font-weight:600">Kiste ${box.number}</span>
+      </div>
+      <div class="box-item-content">${highlight ? highlightText(escHtml(preview), highlight) : escHtml(preview)}</div>
+      <div class="box-item-date">Erfasst am ${date}</div>
+    </div>`;
+}
+
+function highlightText(text, query) {
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════
+//  MODAL
+// ══════════════════════════════════════════════
+let currentModalId = null;
+
+async function openModal(id) {
+  const box = await db.boxes.get(id);
+  if (!box) return;
+  currentModalId = id;
+
+  document.getElementById('modal-box-num').textContent = '#' + box.number;
+  document.getElementById('modal-title').textContent = `Kiste ${box.number}`;
+  document.getElementById('modal-content').textContent = box.content;
+
+  // Generate QR
+  await QRCode.toCanvas(document.getElementById('modal-qr-canvas'), String(box.number), {
+    width: 180, margin: 2, color: { dark: '#1f2937', light: '#ffffff' }
+  });
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  currentModalId = null;
+}
+
+async function deleteBox() {
+  if (!currentModalId) return;
+  const box = await db.boxes.get(currentModalId);
+  if (!confirm(`Kiste #${box.number} wirklich löschen?`)) return;
+  await db.boxes.delete(currentModalId);
+  closeModalDirect();
+  await updateBoxCount();
+  if (currentTab === 'list') renderAllBoxes();
+  showToast(`Kiste #${box.number} gelöscht`);
+}
+
+function printQR() {
+  window.print();
+}
+
+// ══════════════════════════════════════════════
+//  QR SCANNER
+// ══════════════════════════════════════════════
+let scanner = null;
+let scannerRunning = false;
+
+async function startScanner() {
+  if (scannerRunning) return;
+  document.getElementById('scan-btn').style.display = 'none';
+  document.getElementById('stop-scan-btn').style.display = 'block';
+  document.getElementById('scan-result-area').innerHTML = '';
+
+  scanner = new Html5Qrcode('reader');
+  try {
+    await scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      onScanSuccess,
+      () => {}
+    );
+    scannerRunning = true;
+  } catch (e) {
+    showToast('Kamera konnte nicht gestartet werden: ' + e);
+    resetScanBtn();
+  }
+}
+
+async function onScanSuccess(text) {
+  await stopScanner();
+  const num = parseInt(text);
+  const box = isNaN(num) ? null : await db.boxes.where('number').equals(num).first();
+
+  const area = document.getElementById('scan-result-area');
+  if (box) {
+    area.innerHTML = `
+      <div class="card scan-result">
+        <div class="scan-box-num">#${box.number}</div>
+        <div style="font-weight:600;margin:4px 0">Kiste ${box.number}</div>
+        <div class="scan-content">${escHtml(box.content)}</div>
+      </div>`;
+  } else {
+    area.innerHTML = `
+      <div class="card scan-result">
+        <div class="not-found">QR-Code erkannt: "${escHtml(text)}"</div>
+        <div style="margin-top:8px;color:var(--gray-600)">Keine Kiste mit dieser Nummer gefunden.</div>
+      </div>`;
+  }
+}
+
+async function stopScanner() {
+  if (scanner && scannerRunning) {
+    try { await scanner.stop(); } catch(e) {}
+    scanner = null;
+    scannerRunning = false;
+  }
+  resetScanBtn();
+}
+
+function resetScanBtn() {
+  document.getElementById('scan-btn').style.display = 'block';
+  document.getElementById('stop-scan-btn').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════
+async function updateBoxCount() {
+  const count = await db.boxes.count();
+  document.getElementById('box-count').textContent = count + (count === 1 ? ' Kiste' : ' Kisten');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+(async () => {
+  setupSpeech();
+  await updateBoxCount();
+  await autoNextNumber();
+  doSearch('');
+})();
+</script>
+</body>
+</html>
