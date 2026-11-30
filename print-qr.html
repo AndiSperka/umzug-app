@@ -4,123 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QR-Codes drucken — Umzugs-App</title>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f3f4f6; color: #1f2937; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #f3f4f6;
-      color: #1f2937;
-    }
-
-    .topbar {
-      background: #2563eb;
-      color: white;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .topbar { background: #2563eb; color: white; padding: 14px 20px; display: flex; align-items: center; gap: 14px; }
     .topbar h1 { font-size: 1.1rem; font-weight: 700; flex: 1; }
-    .btn {
-      padding: 9px 18px;
-      border-radius: 8px;
-      border: none;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-white  { background: white; color: #1f2937; }
-    .btn-green  { background: #16a34a; color: white; }
 
-    .controls {
-      background: white;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid #e5e7eb;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-    }
-    .controls label { font-size: 0.9rem; font-weight: 600; color: #374151; }
-    .controls input[type=number] {
-      width: 68px;
-      padding: 8px 10px;
-      border: 2px solid #e5e7eb;
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: 700;
-      text-align: center;
-    }
+    .btn { padding: 9px 18px; border-radius: 8px; border: none; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-white { background: white; color: #1f2937; }
+    .btn-green { background: #16a34a; color: white; }
+    .btn-blue  { background: #2563eb; color: white; }
+
+    .controls { background: white; padding: 14px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid #e5e7eb; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .controls label { font-size: 0.9rem; font-weight: 600; }
+    .controls input[type=number] { width: 70px; padding: 8px 10px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 1rem; font-weight: 700; text-align: center; }
     .controls input[type=number]:focus { outline: none; border-color: #2563eb; }
 
-    /* ── Grid ── */
     .grid-wrap { padding: 20px; }
+    .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; max-width: 960px; margin: 0 auto; }
 
-    .qr-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 14px;
-      max-width: 960px;
-      margin: 0 auto;
-    }
+    .qr-card { background: white; border-radius: 12px; padding: 14px 10px 12px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.09); border: 2px solid #e5e7eb; }
+    .qr-card img { width: 150px; height: 150px; display: block; margin: 0 auto; image-rendering: pixelated; }
+    .qr-label { margin-top: 10px; font-size: 1.4rem; font-weight: 800; color: #2563eb; }
+    .qr-sublabel { font-size: 0.72rem; color: #9ca3af; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.03em; }
 
-    .qr-card {
-      background: white;
-      border-radius: 12px;
-      padding: 14px 10px 12px;
-      text-align: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.09);
-      border: 2px solid #e5e7eb;
-    }
-    .qr-card img { width: 150px; height: 150px; border-radius: 6px; display: block; margin: 0 auto; }
-    .qr-label {
-      margin-top: 10px;
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: #2563eb;
-    }
-    .qr-sublabel {
-      font-size: 0.72rem;
-      color: #9ca3af;
-      margin-top: 2px;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-    }
-
-    .info {
-      text-align: center;
-      padding: 40px 20px;
-      color: #6b7280;
-      font-size: 0.9rem;
-    }
-
-    /* ── Print ── */
     @media print {
       .topbar, .controls { display: none !important; }
       body { background: white; }
       .grid-wrap { padding: 0; }
-
-      .qr-grid {
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6mm;
-        max-width: 100%;
-      }
-
-      .qr-card {
-        border: 1.5px solid #ccc;
-        border-radius: 6px;
-        padding: 8px 6px 8px;
-        box-shadow: none;
-        break-inside: avoid;
-      }
-
+      .qr-grid { grid-template-columns: repeat(4, 1fr); gap: 6mm; max-width: 100%; }
+      .qr-card { border: 1.5px solid #ccc; border-radius: 6px; padding: 8px 6px 8px; box-shadow: none; break-inside: avoid; }
       .qr-card img { width: 100%; height: auto; }
       .qr-label { font-size: 1.1rem; }
     }
@@ -140,65 +55,51 @@
   <input type="number" id="from" value="1" min="1" max="999" />
   <label>Bis Kiste #</label>
   <input type="number" id="to" value="10" min="1" max="999" />
-  <button class="btn" style="background:#2563eb;color:white" onclick="generate()">▶ Generieren</button>
+  <button class="btn btn-blue" onclick="generate()">▶ Generieren</button>
 </div>
 
 <div class="grid-wrap">
-  <div class="qr-grid" id="grid">
-    <div class="info">Bitte auf "Generieren" klicken</div>
-  </div>
+  <div class="qr-grid" id="grid"></div>
 </div>
 
 <script>
-async function generate() {
-  const from = parseInt(document.getElementById('from').value) || 1;
-  const to   = Math.min(parseInt(document.getElementById('to').value) || 10, from + 49);
-  const grid = document.getElementById('grid');
-  grid.innerHTML = '<div class="info">Generiere QR-Codes…</div>';
+function makeQR(text) {
+  var qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  return qr.createDataURL(4, 0);
+}
 
-  // Build all cards first, then render QR codes
-  const cards = [];
-  for (let i = from; i <= to; i++) {
-    const card = document.createElement('div');
+function generate() {
+  var from = parseInt(document.getElementById('from').value) || 1;
+  var to   = Math.min(parseInt(document.getElementById('to').value) || 10, from + 49);
+  var grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  for (var i = from; i <= to; i++) {
+    var card = document.createElement('div');
     card.className = 'qr-card';
 
-    const img = document.createElement('img');
-    img.alt = 'QR Kiste ' + i;
+    var img = document.createElement('img');
+    img.src = makeQR(String(i));
+    img.alt = 'QR ' + i;
     card.appendChild(img);
 
-    const label = document.createElement('div');
+    var label = document.createElement('div');
     label.className = 'qr-label';
     label.textContent = 'Kiste #' + i;
     card.appendChild(label);
 
-    const sub = document.createElement('div');
+    var sub = document.createElement('div');
     sub.className = 'qr-sublabel';
     sub.textContent = 'Umzug';
     card.appendChild(sub);
 
-    cards.push({ card, img, num: i });
-  }
-
-  grid.innerHTML = '';
-  cards.forEach(c => grid.appendChild(c.card));
-
-  // Now generate QR data URLs
-  for (const { img, num } of cards) {
-    try {
-      img.src = await QRCode.toDataURL(String(num), {
-        width: 300,
-        margin: 1,
-        color: { dark: '#1f2937', light: '#ffffff' }
-      });
-    } catch (e) {
-      img.alt = 'Fehler';
-      console.error('QR error for', num, e);
-    }
+    grid.appendChild(card);
   }
 }
 
-// Auto-generate on load once library is ready
-window.addEventListener('load', generate);
+generate();
 </script>
 </body>
 </html>
